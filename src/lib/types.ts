@@ -1,0 +1,65 @@
+export type UserRole = 'Admin' | 'User';
+
+export type Equipment = {
+  id: string;
+  unitNo: string;
+  typeId: string;
+  specifications: string;
+};
+
+export type EquipmentType = {
+  id: string;
+  name: string;
+};
+
+export type BreakdownStatus = 'Not started yet' | 'Started' | 'Under Progress' | 'Pending' | 'Ready to operate';
+
+export type StatusUpdate = {
+  id: string;
+  timestamp: Date;
+  status: BreakdownStatus;
+  details?: string;
+  updatedBy: string; // userName
+};
+
+export type ActivityLog = {
+  id: string;
+  timestamp: Date;
+  logText: string;
+  loggedBy: string; // userName
+};
+
+export type Team = {
+  id: string;
+  name: string;
+};
+
+export type BreakdownType = {
+  id: string;
+  name: string;
+};
+
+export type Breakdown = {
+  id: string;
+  equipmentId: string;
+  reportedAt: Date;
+  breakdownDetails: string;
+  breakdownTypeId: string;
+  reportedBy: string; // userName
+  teamId?: string;
+  statusHistory: StatusUpdate[];
+  activityLogs: ActivityLog[];
+};
+
+// Combined type for easy display
+export type BreakdownView = {
+  id: string;
+  unitNo: string;
+  equipmentType: string;
+  breakdownDetails: string;
+  reportedAt: Date;
+  team?: string;
+  status: BreakdownStatus;
+  duration: string;
+  breakdown: Breakdown;
+};
