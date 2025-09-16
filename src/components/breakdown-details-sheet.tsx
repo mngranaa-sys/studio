@@ -22,6 +22,8 @@ import {
   CircleOff,
   PauseCircle,
   PlayCircle,
+  ChevronsUpDown,
+  Check
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { Separator } from './ui/separator';
@@ -32,6 +34,10 @@ import { teams } from '@/lib/data';
 import { Textarea } from './ui/textarea';
 import { Button } from './ui/button';
 import { SuggestUpdateButton } from './suggest-update-button';
+import { useState } from 'react';
+import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { cn } from '@/lib/utils';
 
 interface BreakdownDetailsSheetProps {
   breakdownView: BreakdownView | null;
@@ -61,6 +67,9 @@ const StatusIcon: React.FC<{ status: BreakdownStatus; className?: string }> = ({
 
 export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: BreakdownDetailsSheetProps) {
   const { userRole } = useApp();
+  const [teamPopoverOpen, setTeamPopoverOpen] = useState(false);
+  const [teamValue, setTeamValue] = useState(breakdownView?.breakdown.teamId || "");
+
   if (!breakdownView) return null;
 
   const { breakdown } = breakdownView;
@@ -169,14 +178,60 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="team">Assign Team</Label>
-                        <Select defaultValue={breakdown.teamId}>
-                            <SelectTrigger id="team">
-                                <SelectValue placeholder="Select team" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {teams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
+                        <Popover open={teamPopoverOpen} onOpenChange={setTeamPopoverOpen}>
+                            <PopoverTrigger asChild>
+                                <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={teamPopoverOpen}
+                                className="w-full justify-between"
+                                >
+                                {teamValue
+                                    ? teams.find((team) => team.id === teamValue)?.name
+                                    : "Select team..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                <Command>
+                                    <CommandInput placeholder="Search team or create new..." />
+                                    <CommandList>
+                                        <CommandEmpty>
+                                            <Button className="w-full" variant="outline" size="sm" onClick={() => {
+                                                const newTeamName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
+                                                const newTeam = { id: `team-${Date.now()}`, name: newTeamName };
+                                                teams.push(newTeam);
+                                                setTeamValue(newTeam.id);
+                                                setTeamPopoverOpen(false);
+                                            }}>
+                                                Create and select "{ (document.querySelector(`[cmdk-input]`) as HTMLInputElement)?.value }"
+                                            </Button>
+                                        </CommandEmpty>
+                                        <CommandGroup>
+                                        {teams.map((team) => (
+                                            <CommandItem
+                                            key={team.id}
+                                            value={team.name}
+                                            onSelect={(currentValue) => {
+                                                const selectedTeam = teams.find(t => t.name.toLowerCase() === currentValue);
+                                                setTeamValue(selectedTeam ? selectedTeam.id : "");
+                                                setTeamPopoverOpen(false);
+                                            }}
+                                            >
+                                            <Check
+                                                className={cn(
+                                                "mr-2 h-4 w-4",
+                                                teamValue === team.id ? "opacity-100" : "opacity-0"
+                                                )}
+                                            />
+                                            {team.name}
+                                            </CommandItem>
+                                        ))}
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
                     </div>
                 </div>
                 <div className="space-y-2">
