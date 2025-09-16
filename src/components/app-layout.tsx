@@ -12,12 +12,13 @@ import {
   SidebarMenuButton
 } from '@/components/ui/sidebar';
 import Link from 'next/link';
-import { LayoutDashboard, Wrench, Settings, Plus, HardHat, FileText, Users } from 'lucide-react';
+import { LayoutDashboard, Wrench, Settings, Plus, FileText, Users } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import UserNav from './user-nav';
 import { User, UserRole } from '@/lib/types';
 import { Button } from './ui/button';
 import { useAuth } from './auth-provider';
+import { CoalIndiaLogo } from './coal-india-logo';
 
 type AppContextType = {
   user: User | null;
@@ -56,7 +57,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Sidebar>
             <SidebarHeader className="p-4">
               <Link href="/dashboard" className="flex items-center gap-2">
-                <HardHat className="w-8 h-8 text-primary" />
+                <CoalIndiaLogo className="w-8 h-8 text-primary" />
                 <h1 className="text-xl font-headline font-bold">MCWMaintTrack</h1>
               </Link>
             </SidebarHeader>

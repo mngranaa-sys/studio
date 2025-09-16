@@ -13,10 +13,10 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { HardHat } from 'lucide-react';
 import { users } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { CoalIndiaLogo } from '@/components/coal-india-logo';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -46,7 +46,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
             <div className='flex justify-center items-center gap-2 mb-4'>
-                <HardHat className="w-10 h-10 text-primary" />
+                <CoalIndiaLogo className="w-10 h-10 text-primary" />
                 <h1 className="text-2xl font-headline font-bold">MCWMaintTrack</h1>
             </div>
           <CardTitle>Welcome Back</CardTitle>
