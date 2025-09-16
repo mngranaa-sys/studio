@@ -32,6 +32,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (loggedInUserId && users[loggedInUserId]) {
       setUser(users[loggedInUserId]);
     } else {
+      if (loggedInUserId) {
+        // If there's an invalid ID, clear it.
+        localStorage.removeItem('loggedInUserId');
+      }
       if (!PUBLIC_ROUTES.includes(pathname)) {
         router.push('/login');
       }
