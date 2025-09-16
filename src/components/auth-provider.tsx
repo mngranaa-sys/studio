@@ -12,6 +12,7 @@ interface AuthContextType {
   logout: () => void;
   users: { [key: string]: User };
   register: (name: string, email: string) => User;
+  deleteUser: (userId: string) => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -73,6 +74,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUsers(prev => ({ ...prev, [newUserId]: newUser }));
     return newUser;
   };
+
+  const deleteUser = (userId: string) => {
+    setUsers(prev => {
+        const newUsers = { ...prev };
+        delete newUsers[userId];
+        return newUsers;
+    });
+  };
   
   const value = {
     user,
@@ -81,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout,
     users,
     register,
+    deleteUser
   };
 
   return (
