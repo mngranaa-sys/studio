@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { 
   Sidebar, 
   SidebarProvider, 
@@ -12,15 +12,15 @@ import {
   SidebarMenuButton
 } from '@/components/ui/sidebar';
 import Link from 'next/link';
-import { LayoutDashboard, Wrench, Settings, Plus, HardHat, FileText } from 'lucide-react';
+import { LayoutDashboard, Wrench, Settings, Plus, HardHat, FileText, Users } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import UserNav from './user-nav';
-import { UserRole } from '@/lib/types';
+import { User, UserRole } from '@/lib/types';
 import { Button } from './ui/button';
+import { useAuth } from './auth-provider';
 
 type AppContextType = {
-  userRole: UserRole;
-  setUserRole: (role: UserRole) => void;
+  user: User | null;
 };
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -34,17 +34,23 @@ export const useApp = () => {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [userRole, setUserRole] = useState<UserRole>('Admin');
+  const { user } = useAuth();
+  
+  const userRole = user?.role;
 
   const navItems = [
     { href: '/dashboard', label: 'Equipment Status', icon: LayoutDashboard },
     { href: '/equipment', label: 'Equipment', icon: Wrench },
     { href: '/report-breakdown', label: 'Report Breakdown', icon: FileText },
-    { href: '/settings', label: 'Settings', icon: Settings, adminOnly: true },
+    { href: '/settings', label: 'User Management', icon: Users, adminOnly: true },
   ];
+  
+  if (!user) {
+    return <div className="flex h-screen items-center justify-center">Loading...</div>
+  }
 
   return (
-    <AppContext.Provider value={{ userRole, setUserRole }}>
+    <AppContext.Provider value={{ user }}>
       <SidebarProvider>
         <div className="flex h-screen bg-background">
           <Sidebar>

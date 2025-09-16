@@ -10,21 +10,22 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
-import { useApp } from './app-layout';
+import { useAuth } from './auth-provider';
+import { LogOut } from 'lucide-react';
 
 export default function UserNav() {
-  const { userRole, setUserRole } = useApp();
+  const { user, logout } = useAuth();
+  
+  if (!user) return null;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-9 w-9">
-            <AvatarImage src={`https://i.pravatar.cc/150?u=${userRole}`} alt="@user" />
-            <AvatarFallback>{userRole === 'Admin' ? 'A' : 'U'}</AvatarFallback>
+            <AvatarImage src={`https://i.pravatar.cc/150?u=${user.email}`} alt={user.name} />
+            <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
@@ -32,18 +33,18 @@ export default function UserNav() {
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">
-              {userRole}
+              {user.name}
             </p>
             <p className="text-xs leading-none text-muted-foreground">
-              {userRole === 'Admin' ? 'admin@washery.watch' : 'user@washery.watch'}
+              {user.email}
             </p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup value={userRole} onValueChange={(value) => setUserRole(value as 'Admin' | 'User')}>
-            <DropdownMenuRadioItem value="Admin">Admin View</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="User">User View</DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
+        <DropdownMenuItem onClick={logout}>
+          <LogOut className="mr-2 h-4 w-4" />
+          <span>Log out</span>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -1,5 +1,12 @@
 export type UserRole = 'Admin' | 'User';
 
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+};
+
 export type Equipment = {
   id: string;
   unitNo: string;

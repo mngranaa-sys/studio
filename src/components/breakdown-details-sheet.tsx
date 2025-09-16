@@ -38,6 +38,7 @@ import { useState } from 'react';
 import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { cn } from '@/lib/utils';
+import { useAuth } from './auth-provider';
 
 interface BreakdownDetailsSheetProps {
   breakdownView: BreakdownView | null;
@@ -66,7 +67,8 @@ const StatusIcon: React.FC<{ status: BreakdownStatus; className?: string }> = ({
 };
 
 export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: BreakdownDetailsSheetProps) {
-  const { userRole } = useApp();
+  const { user } = useAuth();
+  const userRole = user?.role;
   const [teamPopoverOpen, setTeamPopoverOpen] = useState(false);
   const [teamValue, setTeamValue] = useState(breakdownView?.breakdown.teamId || "");
 
