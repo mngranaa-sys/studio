@@ -12,7 +12,8 @@ import { Plus, Pencil } from 'lucide-react';
 import { Equipment } from '@/lib/types';
 
 export default function EquipmentPage() {
-  const { userRole } = useApp();
+  const { user } = useApp();
+  const userRole = user?.role;
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);

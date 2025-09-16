@@ -2,7 +2,7 @@
 
 import { useApp } from '@/components/app-layout';
 import { users } from '@/lib/data';
-import { UserRole }s from '@/lib/types';
+import { UserRole } from '@/lib/types';
 import {
   Table,
   TableBody,
@@ -22,7 +22,8 @@ import { MoreHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 export default function SettingsPage() {
-  const { userRole } = useApp();
+  const { user } = useApp();
+  const userRole = user?.role;
 
   if (userRole !== 'Admin') {
     return (
