@@ -12,12 +12,11 @@ import {
   SidebarMenuButton
 } from '@/components/ui/sidebar';
 import Link from 'next/link';
-import { LayoutDashboard, Wrench, Settings, Plus, HardHat } from 'lucide-react';
+import { LayoutDashboard, Wrench, Settings, Plus, HardHat, FileText } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import UserNav from './user-nav';
 import { UserRole } from '@/lib/types';
 import { Button } from './ui/button';
-import { ReportBreakdownDialog } from './report-breakdown-dialog';
 
 type AppContextType = {
   userRole: UserRole;
@@ -36,11 +35,11 @@ export const useApp = () => {
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [userRole, setUserRole] = useState<UserRole>('Admin');
-  const [isReportDialogOpen, setReportDialogOpen] = useState(false);
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/equipment', label: 'Equipment', icon: Wrench, adminOnly: true },
+    { href: '/dashboard', label: 'Equipment Status', icon: LayoutDashboard },
+    { href: '/equipment', label: 'Equipment', icon: Wrench },
+    { href: '/report-breakdown', label: 'Report Breakdown', icon: FileText },
     { href: '/settings', label: 'Settings', icon: Settings, adminOnly: true },
   ];
 
@@ -82,9 +81,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <main className="flex-1 flex flex-col overflow-hidden">
             <header className="flex items-center justify-end h-16 shrink-0 px-6 border-b">
                 <div className='flex items-center gap-4'>
-                    <Button onClick={() => setReportDialogOpen(true)}>
+                    <Button asChild>
+                      <Link href="/report-breakdown">
                         <Plus className="mr-2 h-4 w-4" />
                         Report Breakdown
+                      </Link>
                     </Button>
                     <UserNav />
                 </div>
@@ -94,7 +95,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           </main>
         </div>
-        <ReportBreakdownDialog open={isReportDialogOpen} onOpenChange={setReportDialogOpen} />
       </SidebarProvider>
     </AppContext.Provider>
   );

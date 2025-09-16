@@ -9,7 +9,7 @@ import DateView from '@/components/dashboard/date-view';
 
 export const dynamic = 'force-dynamic';
 
-export default function DashboardPage() {
+export default function EquipmentStatusPage() {
   const processedBreakdowns: BreakdownView[] = breakdowns.map((bd) => {
     const equipment = equipments.find((eq) => eq.id === bd.equipmentId);
     const eqType = equipmentTypes.find((et) => et.id === equipment?.typeId);
