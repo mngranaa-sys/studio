@@ -169,7 +169,7 @@ export default function ReportBreakdownPage() {
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="Not started yet">Not started yet</SelectItem>
-                            <SelectItem value="Started">Started</SelectItem>
+                            <SelectItem value="Started">Maintenance started</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
