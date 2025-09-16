@@ -77,19 +77,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // If we are on a public page, we don't want to render the app layout
   if (PUBLIC_ROUTES.includes(pathname)) {
     // A bit of a hack to pass login/register functions to the public pages
-    const props = {
-        login: handleLogin,
-        register: registerUser,
-        users,
-    };
-    const childrenWithProps = React.Children.map(children, child => {
-        if (React.isValidElement(child)) {
-            return React.cloneElement(child, { ...props } as any);
-        }
-        return child;
-    });
-
-    return <>{childrenWithProps}</>;
+    if (pathname === '/login') {
+        const LoginPage = (children as any).type;
+        return <LoginPage login={handleLogin} />;
+    }
+    if (pathname === '/register') {
+        const RegisterPage = (children as any).type;
+        return <RegisterPage register={registerUser} users={users} />;
+    }
+    return <>{children}</>;
   }
   
   // If the user is not yet loaded, show a loading state
