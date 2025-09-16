@@ -13,10 +13,13 @@ import {
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Textarea } from './ui/textarea';
 import { equipmentTypes } from '@/lib/data';
 import { Equipment } from '@/lib/types';
+import { cn } from '@/lib/utils';
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 
 interface EditEquipmentDialogProps {
   isOpen: boolean;
@@ -28,11 +31,15 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
   const [unitNo, setUnitNo] = useState('');
   const [typeId, setTypeId] = useState('');
   const [specifications, setSpecifications] = useState('');
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState("")
 
   useEffect(() => {
     if (equipment) {
       setUnitNo(equipment.unitNo);
       setTypeId(equipment.typeId);
+      const typeName = equipmentTypes.find(t => t.id === equipment.typeId)?.name || ""
+      setValue(typeName.toLowerCase())
       setSpecifications(equipment.specifications);
     }
   }, [equipment]);
@@ -65,18 +72,63 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
             <Label htmlFor="type" className="text-right">
               Type
             </Label>
-            <Select value={typeId} onValueChange={setTypeId}>
-              <SelectTrigger className="col-span-3">
-                <SelectValue placeholder="Select equipment type" />
-              </SelectTrigger>
-              <SelectContent>
-                {equipmentTypes.map((type) => (
-                  <SelectItem key={type.id} value={type.id}>
-                    {type.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>
+                    <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={open}
+                    className="col-span-3 justify-between"
+                    >
+                    {value
+                        ? equipmentTypes.find((type) => type.name.toLowerCase() === value)?.name
+                        : "Select equipment type..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                    <Command>
+                        <CommandInput placeholder="Search type or create new..." />
+                        <CommandList>
+                            <CommandEmpty>
+                                <Button className="w-full" variant="outline" size="sm" onClick={() => {
+                                    // In a real app, you'd also save this to your backend
+                                    const newTypeName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value
+                                    const newType = { id: `et-${Date.now()}`, name: newTypeName };
+                                    equipmentTypes.push(newType);
+                                    setTypeId(newType.id);
+                                    setValue(newType.name.toLowerCase())
+                                    setOpen(false)
+                                }}>
+                                    Create and select "{ (document.querySelector(`[cmdk-input]`) as HTMLInputElement)?.value }"
+                                </Button>
+                            </CommandEmpty>
+                            <CommandGroup>
+                            {equipmentTypes.map((type) => (
+                                <CommandItem
+                                key={type.id}
+                                value={type.name.toLowerCase()}
+                                onSelect={(currentValue) => {
+                                    setValue(currentValue === value ? "" : currentValue)
+                                    const selectedType = equipmentTypes.find(t => t.name.toLowerCase() === currentValue);
+                                    if(selectedType) setTypeId(selectedType.id);
+                                    setOpen(false)
+                                }}
+                                >
+                                <Check
+                                    className={cn(
+                                    "mr-2 h-4 w-4",
+                                    value === type.name.toLowerCase() ? "opacity-100" : "opacity-0"
+                                    )}
+                                />
+                                {type.name}
+                                </CommandItem>
+                            ))}
+                            </CommandGroup>
+                        </CommandList>
+                    </Command>
+                </PopoverContent>
+            </Popover>
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="specifications" className="text-right">
