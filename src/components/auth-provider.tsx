@@ -1,15 +1,17 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { User } from '@/lib/types';
 import { initialUsers } from '@/lib/data';
 
 interface AuthContextType {
   user: User | null;
+  isLoading: boolean;
+  login: (email: string, password?: string) => boolean;
   logout: () => void;
   users: { [key: string]: User };
-  registerUser: (name: string, email: string) => User;
+  register: (name: string, email: string) => User;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -22,28 +24,37 @@ export const useAuth = () => {
   return context;
 };
 
-const PUBLIC_ROUTES = ['/login', '/register'];
-
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [users, setUsers] = useState(initialUsers);
+  const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  const pathname = usePathname();
 
   useEffect(() => {
     const loggedInUserId = localStorage.getItem('loggedInUserId');
     if (loggedInUserId && users[loggedInUserId]) {
       setUser(users[loggedInUserId]);
-    } else {
-      if (loggedInUserId) {
-        // If there's an invalid ID, clear it.
-        localStorage.removeItem('loggedInUserId');
-      }
-      if (!PUBLIC_ROUTES.includes(pathname)) {
-        router.push('/login');
-      }
+    } else if (loggedInUserId) {
+      // Clear invalid ID from storage
+      localStorage.removeItem('loggedInUserId');
     }
-  }, [router, pathname, users]);
+    setIsLoading(false);
+  }, [users]);
+
+  const login = (email: string, password?: string) => {
+    // In this mock, we only check the password if it's provided.
+    // The main check is finding the user by email.
+    if (password && password !== 'password') return false;
+    
+    const foundUser = Object.values(users).find((u) => u.email === email);
+    if (foundUser) {
+      localStorage.setItem('loggedInUserId', foundUser.id);
+      setUser(foundUser);
+      router.push('/dashboard');
+      return true;
+    }
+    return false;
+  };
 
   const logout = () => {
     localStorage.removeItem('loggedInUserId');
@@ -51,7 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push('/login');
   };
 
-  const registerUser = (name: string, email: string) => {
+  const register = (name: string, email: string) => {
     const newUserId = `user-${Object.keys(users).length + 1}`;
     const newUser: User = {
       id: newUserId,
@@ -59,42 +70,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email,
       role: 'User',
     };
-    setUsers(prev => ({...prev, [newUserId]: newUser}));
+    setUsers(prev => ({ ...prev, [newUserId]: newUser }));
     return newUser;
   };
   
-  const handleLogin = (email: string) => {
-      const foundUser = Object.values(users).find((u) => u.email === email);
-      if (foundUser) {
-          localStorage.setItem('loggedInUserId', foundUser.id);
-          setUser(foundUser);
-          router.push('/dashboard');
-          return true;
-      }
-      return false;
-  }
-
-  // If we are on a public page, we don't want to render the app layout
-  if (PUBLIC_ROUTES.includes(pathname)) {
-    // A bit of a hack to pass login/register functions to the public pages
-    if (pathname === '/login') {
-        const LoginPage = (children as any).type;
-        return <LoginPage login={handleLogin} />;
-    }
-    if (pathname === '/register') {
-        const RegisterPage = (children as any).type;
-        return <RegisterPage register={registerUser} users={users} />;
-    }
-    return <>{children}</>;
-  }
-  
-  // If the user is not yet loaded, show a loading state
-  if (!user) {
-    return <div className="flex h-screen items-center justify-center">Authenticating...</div>;
-  }
+  const value = {
+    user,
+    isLoading,
+    login,
+    logout,
+    users,
+    register,
+  };
 
   return (
-    <AuthContext.Provider value={{ user, users, logout, registerUser }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

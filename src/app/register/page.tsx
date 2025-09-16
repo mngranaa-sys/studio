@@ -16,15 +16,11 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { CoalIndiaLogo } from '@/components/coal-india-logo';
-import { User } from '@/lib/types';
-
-interface RegisterPageProps {
-  register: (name: string, email: string) => User;
-  users: { [key: string]: User };
-}
+import { useAuth } from '@/components/auth-provider';
 
 
-export default function RegisterPage({ register, users }: RegisterPageProps) {
+export default function RegisterPage() {
+  const { register, users } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState('');
