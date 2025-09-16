@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'WasheryWatch',
+  title: 'MCWMaintTrack',
   description: 'Track maintenance work on equipment at Moonidih Coal Washery.',
 };
 

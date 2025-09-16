@@ -52,7 +52,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <SidebarHeader className="p-4">
               <Link href="/dashboard" className="flex items-center gap-2">
                 <HardHat className="w-8 h-8 text-primary" />
-                <h1 className="text-xl font-headline font-bold">WasheryWatch</h1>
+                <h1 className="text-xl font-headline font-bold">MCWMaintTrack</h1>
               </Link>
             </SidebarHeader>
             <SidebarContent>
