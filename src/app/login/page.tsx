@@ -13,12 +13,16 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { users } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { CoalIndiaLogo } from '@/components/coal-india-logo';
 
-export default function LoginPage() {
+// This is a public page, so we receive login function from AuthProvider
+interface LoginPageProps {
+    login: (email: string) => boolean;
+}
+
+export default function LoginPage({ login }: LoginPageProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [email, setEmail] = useState('');
@@ -27,10 +31,10 @@ export default function LoginPage() {
   const handleLogin = () => {
     // This is a mock authentication.
     // In a real app, you'd make an API call to verify credentials.
-    const user = Object.values(users).find((u) => u.email === email);
+    // For this mock, we just check if the user exists and the password is 'password'.
+    const success = login(email);
 
-    if (user && password === 'password') { // Using a simple mock password
-      localStorage.setItem('loggedInUserId', user.id);
+    if (success && password === 'password') { // Using a simple mock password
       router.push('/dashboard');
     } else {
       toast({

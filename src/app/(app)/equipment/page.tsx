@@ -2,7 +2,6 @@
 "use client";
 
 import { useState } from 'react';
-import { equipments, equipmentTypes } from '@/lib/data';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useApp } from '@/components/app-layout';
@@ -10,9 +9,11 @@ import { AddEquipmentDialog } from '@/components/add-equipment-dialog';
 import { EditEquipmentDialog } from '@/components/edit-equipment-dialog';
 import { Plus, Pencil } from 'lucide-react';
 import { Equipment } from '@/lib/types';
+import { useData } from '@/components/data-provider';
 
 export default function EquipmentPage() {
   const { user } = useApp();
+  const { equipments, equipmentTypes } = useData();
   const userRole = user?.role;
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);

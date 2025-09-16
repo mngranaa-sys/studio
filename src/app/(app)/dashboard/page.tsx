@@ -1,15 +1,17 @@
 import { GanttChart, Columns, Calendar } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { breakdowns, equipments, equipmentTypes, teams } from '@/lib/data';
 import { BreakdownView } from '@/lib/types';
 import { getBreakdownDuration, getBreakdownStatus } from '@/lib/utils';
 import GridView from '@/components/dashboard/grid-view';
 import KanbanView from '@/components/dashboard/kanban-view';
 import DateView from '@/components/dashboard/date-view';
+import { useData } from '@/components/data-provider';
 
 export const dynamic = 'force-dynamic';
 
 export default function EquipmentStatusPage() {
+  const { breakdowns, equipments, equipmentTypes, teams } = useData();
+
   const processedBreakdowns: BreakdownView[] = breakdowns.map((bd) => {
     const equipment = equipments.find((eq) => eq.id === bd.equipmentId);
     const eqType = equipmentTypes.find((et) => et.id === equipment?.typeId);

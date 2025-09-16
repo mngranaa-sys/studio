@@ -6,24 +6,63 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { equipments, equipmentTypes, breakdownTypes } from "@/lib/data"
 import { useRouter } from "next/navigation"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
+import { useData } from "@/components/data-provider";
+import { useApp } from "@/components/app-layout";
+import { BreakdownStatus } from "@/lib/types";
+import { useToast } from "@/hooks/use-toast";
 
 
 export default function ReportBreakdownPage() {
   const router = useRouter();
+  const { equipments, equipmentTypes, breakdownTypes, addBreakdown, addBreakdownType } = useData();
+  const { user } = useApp();
+  const { toast } = useToast();
+
+  const [equipmentId, setEquipmentId] = useState("");
+  const [details, setDetails] = useState("");
+  const [status, setStatus] = useState<BreakdownStatus>("Not started yet");
+  const [bdTypeId, setBdTypeId] = useState("");
+  
   const [bdTypePopoverOpen, setBdTypePopoverOpen] = useState(false);
   const [bdTypeValue, setBdTypeValue] = useState("");
 
+  const resetForm = () => {
+    setEquipmentId('');
+    setDetails('');
+    setStatus('Not started yet');
+    setBdTypeId('');
+    setBdTypeValue('');
+  }
+
   const handleSubmit = () => {
-    // Logic to submit the new breakdown
-    console.log("Submitting new breakdown...");
-    // In a real app, you would handle form data and API submission here
-    // For now, just navigate back to the dashboard
+    if (!equipmentId || !details || !bdTypeId || !user) {
+       toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please fill in all fields.",
+      });
+      return;
+    }
+
+    addBreakdown({
+      equipmentId,
+      breakdownDetails: details,
+      breakdownTypeId: bdTypeId,
+      reportedBy: user.name,
+      status: status,
+    });
+    
+    toast({
+      title: "Breakdown Reported",
+      description: "The maintenance team has been notified.",
+    });
+
+    resetForm();
     router.push('/dashboard');
   }
 
@@ -42,7 +81,7 @@ export default function ReportBreakdownPage() {
                     <Label htmlFor="equipment" className="text-right">
                     Equipment
                     </Label>
-                    <Select>
+                    <Select value={equipmentId} onValueChange={setEquipmentId}>
                         <SelectTrigger className="col-span-3">
                             <SelectValue placeholder="Select equipment" />
                         </SelectTrigger>
@@ -67,7 +106,7 @@ export default function ReportBreakdownPage() {
                             className="col-span-3 justify-between"
                             >
                             {bdTypeValue
-                                ? breakdownTypes.find((bt) => bt.id === bdTypeValue)?.name
+                                ? breakdownTypes.find((bt) => bt.id === bdTypeId)?.name
                                 : "Select breakdown type..."}
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
@@ -79,8 +118,8 @@ export default function ReportBreakdownPage() {
                                     <CommandEmpty>
                                         <Button className="w-full" variant="outline" size="sm" onClick={() => {
                                             const newTypeName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
-                                            const newType = { id: `bt-${Date.now()}`, name: newTypeName };
-                                            breakdownTypes.push(newType);
+                                            const newType = addBreakdownType({ name: newTypeName });
+                                            setBdTypeId(newType.id);
                                             setBdTypeValue(newType.id);
                                             setBdTypePopoverOpen(false);
                                         }}>
@@ -94,6 +133,7 @@ export default function ReportBreakdownPage() {
                                         value={bt.name}
                                         onSelect={(currentValue) => {
                                             const selectedBt = breakdownTypes.find(b => b.name.toLowerCase() === currentValue);
+                                            setBdTypeId(selectedBt ? selectedBt.id : "");
                                             setBdTypeValue(selectedBt ? selectedBt.id : "");
                                             setBdTypePopoverOpen(false);
                                         }}
@@ -101,7 +141,7 @@ export default function ReportBreakdownPage() {
                                         <Check
                                             className={cn(
                                             "mr-2 h-4 w-4",
-                                            bdTypeValue === bt.id ? "opacity-100" : "opacity-0"
+                                            bdTypeId === bt.id ? "opacity-100" : "opacity-0"
                                             )}
                                         />
                                         {bt.name}
@@ -117,13 +157,13 @@ export default function ReportBreakdownPage() {
                     <Label htmlFor="details" className="text-right pt-2">
                     Details
                     </Label>
-                    <Textarea id="details" placeholder="Describe the issue..." className="col-span-3" />
+                    <Textarea id="details" placeholder="Describe the issue..." className="col-span-3" value={details} onChange={e => setDetails(e.target.value)} />
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="initial-status" className="text-right">
                     Status
                     </Label>
-                    <Select defaultValue="Not started yet">
+                    <Select value={status} onValueChange={(v) => setStatus(v as BreakdownStatus)}>
                         <SelectTrigger className="col-span-3">
                             <SelectValue placeholder="Set initial status" />
                         </SelectTrigger>

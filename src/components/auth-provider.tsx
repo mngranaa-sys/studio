@@ -3,11 +3,13 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { User } from '@/lib/types';
-import { users } from '@/lib/data';
+import { initialUsers } from '@/lib/data';
 
 interface AuthContextType {
   user: User | null;
   logout: () => void;
+  users: { [key: string]: User };
+  registerUser: (name: string, email: string) => User;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -24,6 +26,7 @@ const PUBLIC_ROUTES = ['/login', '/register'];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [users, setUsers] = useState(initialUsers);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -40,17 +43,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         router.push('/login');
       }
     }
-  }, [router, pathname]);
+  }, [router, pathname, users]);
 
   const logout = () => {
     localStorage.removeItem('loggedInUserId');
     setUser(null);
     router.push('/login');
   };
+
+  const registerUser = (name: string, email: string) => {
+    const newUserId = `user-${Object.keys(users).length + 1}`;
+    const newUser: User = {
+      id: newUserId,
+      name,
+      email,
+      role: 'User',
+    };
+    setUsers(prev => ({...prev, [newUserId]: newUser}));
+    return newUser;
+  };
   
+  const handleLogin = (email: string) => {
+      const foundUser = Object.values(users).find((u) => u.email === email);
+      if (foundUser) {
+          localStorage.setItem('loggedInUserId', foundUser.id);
+          setUser(foundUser);
+          router.push('/dashboard');
+          return true;
+      }
+      return false;
+  }
+
   // If we are on a public page, we don't want to render the app layout
   if (PUBLIC_ROUTES.includes(pathname)) {
-    return <>{children}</>;
+    // A bit of a hack to pass login/register functions to the public pages
+    const props = {
+        login: handleLogin,
+        register: registerUser,
+        users,
+    };
+    const childrenWithProps = React.Children.map(children, child => {
+        if (React.isValidElement(child)) {
+            return React.cloneElement(child, { ...props } as any);
+        }
+        return child;
+    });
+
+    return <>{childrenWithProps}</>;
   }
   
   // If the user is not yet loaded, show a loading state
@@ -59,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, logout }}>
+    <AuthContext.Provider value={{ user, users, logout, registerUser }}>
       {children}
     </AuthContext.Provider>
   );

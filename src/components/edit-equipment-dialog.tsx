@@ -15,11 +15,12 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Textarea } from './ui/textarea';
-import { equipmentTypes } from '@/lib/data';
 import { Equipment } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { useData } from './data-provider';
+import { useToast } from '@/hooks/use-toast';
 
 interface EditEquipmentDialogProps {
   isOpen: boolean;
@@ -28,25 +29,43 @@ interface EditEquipmentDialogProps {
 }
 
 export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEquipmentDialogProps) {
+  const { equipmentTypes, addEquipmentType, updateEquipment } = useData();
+  const { toast } = useToast();
+
   const [unitNo, setUnitNo] = useState('');
   const [typeId, setTypeId] = useState('');
   const [specifications, setSpecifications] = useState('');
-  const [open, setOpen] = useState(false)
-  const [value, setValue] = useState("")
+  const [typePopoverOpen, setTypePopoverOpen] = useState(false)
+  const [typeValue, setTypeValue] = useState("")
 
   useEffect(() => {
     if (equipment) {
       setUnitNo(equipment.unitNo);
       setTypeId(equipment.typeId);
       const typeName = equipmentTypes.find(t => t.id === equipment.typeId)?.name || ""
-      setValue(typeName.toLowerCase())
+      setTypeValue(typeName.toLowerCase())
       setSpecifications(equipment.specifications);
     }
-  }, [equipment]);
+  }, [equipment, equipmentTypes]);
 
   const handleSubmit = () => {
-    // In a real app, you would handle form submission to an API
-    console.log('Updating equipment...', { id: equipment?.id, unitNo, typeId, specifications });
+    if (!equipment) return;
+    if (!unitNo || !typeId || !specifications) {
+       toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please fill in all fields.",
+      });
+      return;
+    }
+
+    updateEquipment({ id: equipment.id, unitNo, typeId, specifications });
+    
+    toast({
+      title: "Success",
+      description: `Equipment "${unitNo}" has been updated.`,
+    });
+
     onOpenChange(false);
   };
   
@@ -72,16 +91,16 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
             <Label htmlFor="type" className="text-right">
               Type
             </Label>
-            <Popover open={open} onOpenChange={setOpen}>
+            <Popover open={typePopoverOpen} onOpenChange={setTypePopoverOpen}>
                 <PopoverTrigger asChild>
                     <Button
                     variant="outline"
                     role="combobox"
-                    aria-expanded={open}
+                    aria-expanded={typePopoverOpen}
                     className="col-span-3 justify-between"
                     >
-                    {value
-                        ? equipmentTypes.find((type) => type.name.toLowerCase() === value)?.name
+                    {typeValue
+                        ? equipmentTypes.find((type) => type.name.toLowerCase() === typeValue)?.name
                         : "Select equipment type..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -92,13 +111,11 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
                         <CommandList>
                             <CommandEmpty>
                                 <Button className="w-full" variant="outline" size="sm" onClick={() => {
-                                    // In a real app, you'd also save this to your backend
-                                    const newTypeName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value
-                                    const newType = { id: `et-${Date.now()}`, name: newTypeName };
-                                    equipmentTypes.push(newType);
+                                    const newTypeName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
+                                    const newType = addEquipmentType({ name: newTypeName });
                                     setTypeId(newType.id);
-                                    setValue(newType.name.toLowerCase())
-                                    setOpen(false)
+                                    setTypeValue(newType.name.toLowerCase());
+                                    setTypePopoverOpen(false)
                                 }}>
                                     Create and select "{ (document.querySelector(`[cmdk-input]`) as HTMLInputElement)?.value }"
                                 </Button>
@@ -109,16 +126,21 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
                                 key={type.id}
                                 value={type.name.toLowerCase()}
                                 onSelect={(currentValue) => {
-                                    setValue(currentValue === value ? "" : currentValue)
                                     const selectedType = equipmentTypes.find(t => t.name.toLowerCase() === currentValue);
-                                    if(selectedType) setTypeId(selectedType.id);
-                                    setOpen(false)
+                                    if(selectedType) {
+                                      setTypeId(selectedType.id);
+                                      setTypeValue(selectedType.name.toLowerCase());
+                                    } else {
+                                      setTypeId('');
+                                      setTypeValue('');
+                                    }
+                                    setTypePopoverOpen(false)
                                 }}
                                 >
                                 <Check
                                     className={cn(
                                     "mr-2 h-4 w-4",
-                                    value === type.name.toLowerCase() ? "opacity-100" : "opacity-0"
+                                    typeId === type.id ? "opacity-100" : "opacity-0"
                                     )}
                                 />
                                 {type.name}
@@ -130,8 +152,8 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
                 </PopoverContent>
             </Popover>
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="specifications" className="text-right">
+          <div className="grid grid-cols-4 items-start gap-4">
+            <Label htmlFor="specifications" className="text-right pt-2">
               Specs
             </Label>
             <Textarea

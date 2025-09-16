@@ -1,5 +1,6 @@
 import AppLayout from '@/components/app-layout';
 import { AuthProvider } from '@/components/auth-provider';
+import { DataProvider } from '@/components/data-provider';
 
 export default function AppPagesLayout({
   children,
@@ -8,7 +9,9 @@ export default function AppPagesLayout({
 }) {
   return (
     <AuthProvider>
-      <AppLayout>{children}</AppLayout>
+      <DataProvider>
+        <AppLayout>{children}</AppLayout>
+      </DataProvider>
     </AuthProvider>
   );
 }

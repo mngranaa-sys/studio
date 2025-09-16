@@ -13,12 +13,18 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { users } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { CoalIndiaLogo } from '@/components/coal-india-logo';
+import { User } from '@/lib/types';
 
-export default function RegisterPage() {
+interface RegisterPageProps {
+  register: (name: string, email: string) => User;
+  users: { [key: string]: User };
+}
+
+
+export default function RegisterPage({ register, users }: RegisterPageProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState('');
@@ -26,8 +32,6 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
 
   const handleRegister = () => {
-    // This is a mock registration.
-    // In a real app, you would make an API call to create a new user.
     if (!name || !email || !password) {
       toast({
         variant: 'destructive',
@@ -47,22 +51,11 @@ export default function RegisterPage() {
       return;
     }
 
-    // Mock: create a new user object. In a real app, this would be saved to a database.
-    const newUserId = `user-${Object.keys(users).length + 1}`;
-    const newUser = {
-      id: newUserId,
-      name,
-      email,
-      role: 'User' as const, // New users are always 'User' by default
-    };
-
-    // For this mock, we can't actually add to the imported `users` object at runtime.
-    // We'll just show a success message and redirect to login.
-    console.log('New user created (mock):', newUser);
+    register(name, email);
     
     toast({
       title: 'Registration Successful',
-      description: 'You can now log in with your credentials.',
+      description: 'You can now log in with your credentials. Your default password is "password".',
     });
     
     router.push('/login');
@@ -109,6 +102,7 @@ export default function RegisterPage() {
                 id="password" 
                 type="password" 
                 required 
+                placeholder='Default is "password"'
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleRegister()}

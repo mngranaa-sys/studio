@@ -13,7 +13,6 @@ import { useApp } from './app-layout';
 import { Badge } from './ui/badge';
 import {
   Clock,
-  Users,
   Wrench,
   FileText,
   MessageSquare,
@@ -30,15 +29,16 @@ import { Separator } from './ui/separator';
 import { ScrollArea } from './ui/scroll-area';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { teams } from '@/lib/data';
 import { Textarea } from './ui/textarea';
 import { Button } from './ui/button';
 import { SuggestUpdateButton } from './suggest-update-button';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { cn } from '@/lib/utils';
 import { useAuth } from './auth-provider';
+import { useData } from './data-provider';
+import { useToast } from '@/hooks/use-toast';
 
 interface BreakdownDetailsSheetProps {
   breakdownView: BreakdownView | null;
@@ -68,22 +68,54 @@ const StatusIcon: React.FC<{ status: BreakdownStatus; className?: string }> = ({
 
 export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: BreakdownDetailsSheetProps) {
   const { user } = useAuth();
+  const { teams, addTeam, updateBreakdown } = useData();
+  const { toast } = useToast();
+  
   const userRole = user?.role;
   const [teamPopoverOpen, setTeamPopoverOpen] = useState(false);
-  const [teamValue, setTeamValue] = useState(breakdownView?.breakdown.teamId || "");
+  const [teamValue, setTeamValue] = useState("");
+  const [statusValue, setStatusValue] = useState<BreakdownStatus>('Not started yet');
+  const [updateDetails, setUpdateDetails] = useState('');
+  const [newLogText, setNewLogText] = useState('');
+  
+  useEffect(() => {
+    if (breakdownView) {
+      setStatusValue(breakdownView.status);
+      setTeamValue(breakdownView.breakdown.teamId || "");
+      setUpdateDetails('');
+      setNewLogText('');
+    }
+  }, [breakdownView]);
 
   if (!breakdownView) return null;
 
   const { breakdown } = breakdownView;
 
   const handleUpdate = () => {
-    // In a real app, this would trigger a state update/API call
-    console.log('Updating breakdown...');
+    if (!user) return;
+    
+    updateBreakdown(breakdown, statusValue, updateDetails, teamValue, newLogText, user.name);
+
+    toast({
+        title: "Breakdown Updated",
+        description: `Changes to ${breakdownView.unitNo} have been saved.`,
+    });
     onOpenChange(false);
   };
   
   const handleNewLog = () => {
-    console.log('Adding new log...');
+    if (!user || !newLogText) return;
+    
+    updateBreakdown(breakdown, statusValue, '', teamValue, newLogText, user.name);
+    
+    setNewLogText('');
+    
+    toast({
+        title: "Log Added",
+        description: "New activity log has been added.",
+    });
+    // We could keep the sheet open here if desired, for now we close it.
+    // onOpenChange(false);
   };
 
   return (
@@ -156,8 +188,8 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                     )) : <p className="text-sm text-muted-foreground text-center py-4">No activity logs yet.</p>}
                 </div>
                  <div className="space-y-2">
-                    <Textarea placeholder="Add a new activity log..." />
-                    <Button size="sm" onClick={handleNewLog} className="w-full">Add Log</Button>
+                    <Textarea placeholder="Add a new activity log..." value={newLogText} onChange={e => setNewLogText(e.target.value)} />
+                    <Button size="sm" onClick={handleNewLog} className="w-full" disabled={!newLogText}>Add Log</Button>
                 </div>
               </div>
             )}
@@ -169,7 +201,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="status">Update Status</Label>
-                        <Select defaultValue={breakdownView.status}>
+                        <Select value={statusValue} onValueChange={(v) => setStatusValue(v as BreakdownStatus)}>
                             <SelectTrigger id="status">
                                 <SelectValue placeholder="Select status" />
                             </SelectTrigger>
@@ -201,8 +233,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                                         <CommandEmpty>
                                             <Button className="w-full" variant="outline" size="sm" onClick={() => {
                                                 const newTeamName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
-                                                const newTeam = { id: `team-${Date.now()}`, name: newTeamName };
-                                                teams.push(newTeam);
+                                                const newTeam = addTeam({ name: newTeamName });
                                                 setTeamValue(newTeam.id);
                                                 setTeamPopoverOpen(false);
                                             }}>
@@ -239,7 +270,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                 <div className="space-y-2">
                     <Label htmlFor="update-details">Update Details</Label>
                     <div className="relative">
-                        <Textarea id="update-details" placeholder="Provide details about the status update..." className="pr-10"/>
+                        <Textarea id="update-details" placeholder="Provide details about the status update..." className="pr-10" value={updateDetails} onChange={e => setUpdateDetails(e.target.value)} />
                         <SuggestUpdateButton breakdown={breakdown}/>
                     </div>
                 </div>

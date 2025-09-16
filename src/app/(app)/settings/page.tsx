@@ -1,7 +1,6 @@
 'use client';
 
 import { useApp } from '@/components/app-layout';
-import { users } from '@/lib/data';
 import { UserRole } from '@/lib/types';
 import {
   Table,
@@ -20,9 +19,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { MoreHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/components/auth-provider';
 
 export default function SettingsPage() {
   const { user } = useApp();
+  const { users } = useAuth(); // Note: This is not stateful in this mock setup.
   const userRole = user?.role;
 
   if (userRole !== 'Admin') {
@@ -37,8 +38,8 @@ export default function SettingsPage() {
 
   const handleRoleChange = (userId: string, newRole: UserRole) => {
     // In a real app, you would make an API call here.
-    console.log(`Changing user ${userId} role to ${newRole}`);
-    // For demo purposes, we'll just log it. Data is not persisted.
+    console.log(`Changing user ${userId} role to ${newRole}. This is not persisted in the mock.`);
+    // For demo purposes, we'll just log it. Data is not persisted without a state management for users.
   };
 
   return (
