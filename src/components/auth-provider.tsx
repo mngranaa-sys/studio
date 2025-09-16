@@ -20,6 +20,8 @@ export const useAuth = () => {
   return context;
 };
 
+const PUBLIC_ROUTES = ['/login', '/register'];
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const router = useRouter();
@@ -30,7 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (loggedInUserId && users[loggedInUserId]) {
       setUser(users[loggedInUserId]);
     } else {
-      if (pathname !== '/login') {
+      if (!PUBLIC_ROUTES.includes(pathname)) {
         router.push('/login');
       }
     }
@@ -42,8 +44,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push('/login');
   };
   
-  // If we are on the login page, we don't want to render the app layout
-  if (pathname === '/login') {
+  // If we are on a public page, we don't want to render the app layout
+  if (PUBLIC_ROUTES.includes(pathname)) {
     return <>{children}</>;
   }
   

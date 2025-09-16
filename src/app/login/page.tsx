@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { HardHat } from 'lucide-react';
 import { users } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -77,10 +78,16 @@ export default function LoginPage() {
             </div>
           </div>
         </CardContent>
-        <CardFooter>
+        <CardFooter className="flex-col gap-4">
           <Button className="w-full" onClick={handleLogin}>
             Sign in
           </Button>
+          <p className="text-xs text-center text-muted-foreground">
+            Don't have an account?{' '}
+            <Link href="/register" className="underline underline-offset-4 hover:text-primary">
+              Sign Up
+            </Link>
+          </p>
         </CardFooter>
       </Card>
     </div>
