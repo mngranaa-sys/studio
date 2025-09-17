@@ -1,0 +1,121 @@
+
+'use server';
+
+import { db } from '@/lib/firebase';
+import { 
+    Team, 
+    EquipmentType, 
+    Equipment, 
+    BreakdownType, 
+    Breakdown, 
+    BreakdownStatus, 
+    StatusUpdate,
+    ActivityLog
+} from '@/lib/types';
+import { 
+    collection, 
+    addDoc, 
+    updateDoc, 
+    doc, 
+    serverTimestamp,
+    runTransaction,
+    arrayUnion,
+    Timestamp
+} from 'firebase/firestore';
+
+const isTimestamp = (value: any): value is Timestamp => {
+    return value && typeof value.toDate === 'function';
+};
+
+// --- Write Operations ---
+export const addTeam = async (team: Omit<Team, 'id'>): Promise<Team> => {
+    const docRef = await addDoc(collection(db, "teams"), team);
+    return { id: docRef.id, ...team };
+};
+
+export const addEquipmentType = async (et: Omit<EquipmentType, 'id'>): Promise<EquipmentType> => {
+    const docRef = await addDoc(collection(db, "equipmentTypes"), et);
+    return { id: docRef.id, ...et };
+};
+
+export const addEquipment = async (eq: Omit<Equipment, 'id'>): Promise<Equipment> => {
+    const docRef = await addDoc(collection(db, "equipments"), eq);
+    return { id: docRef.id, ...eq };
+};
+
+export const updateEquipment = async (eq: Equipment): Promise<void> => {
+    const { id, ...data } = eq;
+    await updateDoc(doc(db, "equipments", id), data);
+};
+
+export const addBreakdownType = async (bt: Omit<BreakdownType, 'id'>): Promise<BreakdownType> => {
+    const docRef = await addDoc(collection(db, "breakdownTypes"), bt);
+    return { id: docRef.id, ...bt };
+};
+
+export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus }) => {
+    const newBreakdown = {
+        ...bd,
+        reportedAt: serverTimestamp(),
+        statusHistory: [{
+            id: `su-${Date.now()}`,
+            timestamp: serverTimestamp(),
+            status: bd.status,
+            updatedBy: bd.reportedBy,
+        }],
+        activityLogs: [],
+    };
+    await addDoc(collection(db, "breakdowns"), newBreakdown);
+};
+
+
+export const updateBreakdown = async (breakdownId: string, newStatus: BreakdownStatus, updateDetails: string, teamId: string, newLogText: string, updatedBy: string) => {
+    const breakdownRef = doc(db, 'breakdowns', breakdownId);
+
+    await runTransaction(db, async (transaction) => {
+        const breakdownDoc = await transaction.get(breakdownRef);
+        if (!breakdownDoc.exists()) {
+            throw "Document does not exist!";
+        }
+
+        const currentData = breakdownDoc.data() as Breakdown;
+        const updates: { [key: string]: any } = {};
+        
+        let hasStatusChanged = true;
+        if (currentData.statusHistory && currentData.statusHistory.length > 0) {
+            const latestStatus = currentData.statusHistory.reduce((latest, current) => {
+                const latestTime = isTimestamp(latest.timestamp) ? latest.timestamp.toMillis() : new Date(latest.timestamp).getTime();
+                const currentTime = isTimestamp(current.timestamp) ? current.timestamp.toMillis() : new Date(current.timestamp).getTime();
+                return currentTime > latestTime ? current : latest;
+            });
+            hasStatusChanged = latestStatus.status !== newStatus;
+        }
+
+        if (hasStatusChanged || updateDetails) {
+             const newHistoryEntry: Omit<StatusUpdate, 'id'|'timestamp'> & { timestamp: any } = {
+                timestamp: serverTimestamp(),
+                status: newStatus,
+                details: updateDetails,
+                updatedBy: updatedBy,
+            };
+            updates.statusHistory = arrayUnion({ id: `su-${Date.now()}`, ...newHistoryEntry });
+        }
+        
+        if (teamId && currentData.teamId !== teamId) {
+            updates.teamId = teamId;
+        }
+
+        if (newLogText) {
+            const newLogEntry: Omit<ActivityLog, 'id'|'timestamp'> & { timestamp: any } = {
+                timestamp: serverTimestamp(),
+                logText: newLogText,
+                loggedBy: updatedBy,
+            };
+            updates.activityLogs = arrayUnion({ id: `al-${Date.now()}`, ...newLogEntry });
+        }
+
+        if (Object.keys(updates).length > 0) {
+            transaction.update(breakdownRef, updates);
+        }
+    });
+};

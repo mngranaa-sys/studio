@@ -11,15 +11,17 @@ import {
     BreakdownStatus,
 } from '@/lib/types';
 import { 
-    addTeam as addTeamFs, 
-    addEquipmentType as addEquipmentTypeFs, 
-    addEquipment as addEquipmentFs, 
-    addBreakdown as addBreakdownFs, 
-    addBreakdownType as addBreakdownTypeFs, 
-    updateBreakdown as updateBreakdownFs, 
-    updateEquipment as updateEquipmentFs, 
     onDataSnapshot
 } from '@/services/firestore';
+import { 
+    addTeam as addTeamAction, 
+    addEquipmentType as addEquipmentTypeAction, 
+    addEquipment as addEquipmentAction, 
+    addBreakdown as addBreakdownAction, 
+    addBreakdownType as addBreakdownTypeAction, 
+    updateBreakdown as updateBreakdownAction, 
+    updateEquipment as updateEquipmentAction, 
+} from '@/services/actions';
 import { useToast } from '@/hooks/use-toast';
 
 interface DataContextType {
@@ -84,31 +86,31 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
 
     const addEquipment = async (equipment: Omit<Equipment, 'id'>) => {
-        await addEquipmentFs(equipment);
+        await addEquipmentAction(equipment);
     };
 
     const updateEquipment = async (updatedEquipment: Equipment) => {
-        await updateEquipmentFs(updatedEquipment);
+        await updateEquipmentAction(updatedEquipment);
     };
 
     const addEquipmentType = async (equipmentType: Omit<EquipmentType, 'id'>): Promise<EquipmentType> => {
-        return await addEquipmentTypeFs(equipmentType);
+        return await addEquipmentTypeAction(equipmentType);
     };
     
     const addBreakdown = async (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus }) => {
-       await addBreakdownFs(breakdown);
+       await addBreakdownAction(breakdown);
     }
     
     const addBreakdownType = async (breakdownType: Omit<BreakdownType, 'id'>): Promise<BreakdownType> => {
-        return await addBreakdownTypeFs(breakdownType);
+        return await addBreakdownTypeAction(breakdownType);
     };
 
     const addTeam = async (team: Omit<Team, 'id'>): Promise<Team> => {
-        return await addTeamFs(team);
+        return await addTeamAction(team);
     };
 
     const updateBreakdown = async (breakdown: Breakdown, newStatus: BreakdownStatus, updateDetails: string, teamId: string, newLogText: string, updatedBy: string) => {
-        await updateBreakdownFs(breakdown, newStatus, updateDetails, teamId, newLogText, updatedBy);
+        await updateBreakdownAction(breakdown.id, newStatus, updateDetails, teamId, newLogText, updatedBy);
     };
 
 

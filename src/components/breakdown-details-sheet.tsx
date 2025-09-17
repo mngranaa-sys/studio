@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -91,10 +92,10 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
 
   const { breakdown } = breakdownView;
 
-  const handleUpdate = () => {
+  const handleUpdate = async () => {
     if (!user) return;
     
-    updateBreakdown(breakdown, statusValue, updateDetails, teamValue, newLogText, user.name);
+    await updateBreakdown(breakdown, statusValue, updateDetails, teamValue, newLogText, user.name);
 
     toast({
         title: "Breakdown Updated",
@@ -103,10 +104,10 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
     onOpenChange(false);
   };
   
-  const handleNewLog = () => {
+  const handleNewLog = async () => {
     if (!user || !newLogText) return;
     
-    updateBreakdown(breakdown, statusValue, '', teamValue, newLogText, user.name);
+    await updateBreakdown(breakdown, statusValue, '', teamValue, newLogText, user.name);
     
     setNewLogText('');
     
@@ -162,7 +163,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                       <p className="font-medium text-sm">
                         {statusUpdate.status}
                         <span className="text-xs text-muted-foreground ml-2">
-                          ({formatDistanceToNow(statusUpdate.timestamp, { addSuffix: true })})
+                          ({formatDistanceToNow(statusUpdate.timestamp as Date, { addSuffix: true })})
                         </span>
                       </p>
                       <p className="text-xs text-muted-foreground">by {statusUpdate.updatedBy}</p>
@@ -183,7 +184,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                     {breakdown.activityLogs.length > 0 ? [...breakdown.activityLogs].reverse().map(log => (
                         <div key={log.id}>
                             <p className="text-sm bg-card p-2 rounded-md border">{log.logText}</p>
-                            <p className="text-xs text-muted-foreground mt-1 text-right">{log.loggedBy} - {format(log.timestamp, "dd MMM, hh:mm a")}</p>
+                            <p className="text-xs text-muted-foreground mt-1 text-right">{log.loggedBy} - {format(log.timestamp as Date, "dd MMM, hh:mm a")}</p>
                         </div>
                     )) : <p className="text-sm text-muted-foreground text-center py-4">No activity logs yet.</p>}
                 </div>
@@ -231,9 +232,9 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                                     <CommandInput placeholder="Search team or create new..." />
                                     <CommandList>
                                         <CommandEmpty>
-                                            <Button className="w-full" variant="outline" size="sm" onClick={() => {
+                                            <Button className="w-full" variant="outline" size="sm" onClick={async () => {
                                                 const newTeamName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
-                                                const newTeam = addTeam({ name: newTeamName });
+                                                const newTeam = await addTeam({ name: newTeamName });
                                                 setTeamValue(newTeam.id);
                                                 setTeamPopoverOpen(false);
                                             }}>
