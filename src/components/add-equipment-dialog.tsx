@@ -111,9 +111,9 @@ export function AddEquipmentDialog({ isOpen, onOpenChange }: AddEquipmentDialogP
                         <CommandInput placeholder="Search type or create new..." />
                         <CommandList>
                             <CommandEmpty>
-                                <Button className="w-full" variant="outline" size="sm" onClick={() => {
+                                <Button className="w-full" variant="outline" size="sm" onClick={async () => {
                                     const newTypeName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
-                                    const newType = addEquipmentType({ name: newTypeName });
+                                    const newType = await addEquipmentType({ name: newTypeName });
                                     setTypeId(newType.id);
                                     setTypeValue(newType.name.toLowerCase())
                                     setTypePopoverOpen(false)
