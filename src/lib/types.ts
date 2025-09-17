@@ -1,3 +1,6 @@
+
+import { Timestamp } from 'firebase/firestore';
+
 export type UserRole = 'Admin' | 'User';
 
 export type User = {
@@ -23,7 +26,7 @@ export type BreakdownStatus = 'Not started yet' | 'Started' | 'Under Progress' |
 
 export type StatusUpdate = {
   id: string;
-  timestamp: Date;
+  timestamp: Date | Timestamp;
   status: BreakdownStatus;
   details?: string;
   updatedBy: string; // userName
@@ -31,7 +34,7 @@ export type StatusUpdate = {
 
 export type ActivityLog = {
   id: string;
-  timestamp: Date;
+  timestamp: Date | Timestamp;
   logText: string;
   loggedBy: string; // userName
 };
@@ -49,7 +52,7 @@ export type BreakdownType = {
 export type Breakdown = {
   id: string;
   equipmentId: string;
-  reportedAt: Date;
+  reportedAt: Date | Timestamp;
   breakdownDetails: string;
   breakdownTypeId: string;
   reportedBy: string; // userName
@@ -60,7 +63,7 @@ export type Breakdown = {
 
 // Combined type for easy display
 export type BreakdownView = {
-  id: string;
+  id:string;
   unitNo: string;
   equipmentType: string;
   breakdownDetails: string;

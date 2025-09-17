@@ -1,56 +1,26 @@
+
 "use client";
 
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { 
-    initialTeams, 
-    initialEquipmentTypes, 
-    initialEquipments, 
-    initialBreakdownTypes, 
-    initialBreakdowns 
-} from '@/lib/data';
-import { 
-    User, 
     Team, 
     EquipmentType, 
     Equipment, 
     BreakdownType, 
-    Breakdown, 
-    BreakdownStatus, 
-    StatusUpdate,
-    ActivityLog
+    Breakdown,
+    BreakdownStatus,
 } from '@/lib/types';
-import { useAuth } from './auth-provider';
-
-// Helper to get data from localStorage
-const getInitialState = <T,>(key: string, initialData: T): T => {
-    if (typeof window === 'undefined') return initialData;
-    try {
-        const item = window.localStorage.getItem(key);
-        if (item) {
-             const parsed = JSON.parse(item);
-             // Date objects are not preserved in JSON, so we need to revive them
-             if (key === 'breakdowns') {
-                return parsed.map((bd: any) => ({
-                    ...bd,
-                    reportedAt: new Date(bd.reportedAt),
-                    statusHistory: bd.statusHistory.map((sh: any) => ({
-                        ...sh,
-                        timestamp: new Date(sh.timestamp)
-                    })),
-                    activityLogs: bd.activityLogs.map((al: any) => ({
-                        ...al,
-                        timestamp: new Date(al.timestamp)
-                    })),
-                })) as T;
-             }
-             return parsed;
-        }
-    } catch (error) {
-        console.error(`Error reading from localStorage for key "${key}":`, error);
-    }
-    return initialData;
-};
-
+import { 
+    addTeam as addTeamFs, 
+    addEquipmentType as addEquipmentTypeFs, 
+    addEquipment as addEquipmentFs, 
+    addBreakdown as addBreakdownFs, 
+    addBreakdownType as addBreakdownTypeFs, 
+    updateBreakdown as updateBreakdownFs, 
+    updateEquipment as updateEquipmentFs, 
+    onDataSnapshot
+} from '@/services/firestore';
+import { useToast } from '@/hooks/use-toast';
 
 interface DataContextType {
     teams: Team[];
@@ -58,13 +28,14 @@ interface DataContextType {
     equipments: Equipment[];
     breakdownTypes: BreakdownType[];
     breakdowns: Breakdown[];
-    addEquipment: (equipment: Omit<Equipment, 'id'>) => void;
-    updateEquipment: (equipment: Equipment) => void;
-    addEquipmentType: (equipmentType: Omit<EquipmentType, 'id'>) => EquipmentType;
-    addBreakdown: (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus }) => void;
-    addBreakdownType: (breakdownType: Omit<BreakdownType, 'id'>) => BreakdownType;
-    addTeam: (team: Omit<Team, 'id'>) => Team;
-    updateBreakdown: (breakdown: Breakdown, newStatus: BreakdownStatus, updateDetails: string, teamId: string, newLogText: string, updatedBy: string) => void;
+    addEquipment: (equipment: Omit<Equipment, 'id'>) => Promise<void>;
+    updateEquipment: (equipment: Equipment) => Promise<void>;
+    addEquipmentType: (equipmentType: Omit<EquipmentType, 'id'>) => Promise<EquipmentType>;
+    addBreakdown: (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus }) => Promise<void>;
+    addBreakdownType: (breakdownType: Omit<BreakdownType, 'id'>) => Promise<BreakdownType>;
+    addTeam: (team: Omit<Team, 'id'>) => Promise<Team>;
+    updateBreakdown: (breakdown: Breakdown, newStatus: BreakdownStatus, updateDetails: string, teamId: string, newLogText: string, updatedBy: string) => Promise<void>;
+    loading: boolean;
 }
 
 const DataContext = createContext<DataContextType | null>(null);
@@ -78,98 +49,66 @@ export const useData = () => {
 };
 
 export function DataProvider({ children }: { children: ReactNode }) {
-    const { users } = useAuth();
+    const [teams, setTeams] = useState<Team[]>([]);
+    const [equipmentTypes, setEquipmentTypes] = useState<EquipmentType[]>([]);
+    const [equipments, setEquipments] = useState<Equipment[]>([]);
+    const [breakdownTypes, setBreakdownTypes] = useState<BreakdownType[]>([]);
+    const [breakdowns, setBreakdowns] = useState<Breakdown[]>([]);
+    const [loading, setLoading] = useState(true);
+    const { toast } = useToast();
     
-    const [teams, setTeams] = useState<Team[]>(() => getInitialState('teams', initialTeams));
-    const [equipmentTypes, setEquipmentTypes] = useState<EquipmentType[]>(() => getInitialState('equipmentTypes', initialEquipmentTypes));
-    const [equipments, setEquipments] = useState<Equipment[]>(() => getInitialState('equipments', initialEquipments));
-    const [breakdownTypes, setBreakdownTypes] = useState<BreakdownType[]>(() => getInitialState('breakdownTypes', initialBreakdownTypes));
-    const [breakdowns, setBreakdowns] = useState<Breakdown[]>(() => getInitialState('breakdowns', initialBreakdowns));
+    useEffect(() => {
+        setLoading(true);
+        const unsubscribe = onDataSnapshot(
+            (data) => {
+                setTeams(data.teams);
+                setEquipmentTypes(data.equipmentTypes);
+                setEquipments(data.equipments);
+                setBreakdownTypes(data.breakdownTypes);
+                setBreakdowns(data.breakdowns);
+                setLoading(false);
+            },
+            (error) => {
+                console.error("Error fetching data:", error);
+                toast({
+                    variant: "destructive",
+                    title: "Error fetching data",
+                    description: "Could not load data from the database."
+                });
+                setLoading(false);
+            }
+        );
 
-    // Effects to persist state to localStorage
-    useEffect(() => { localStorage.setItem('teams', JSON.stringify(teams)) }, [teams]);
-    useEffect(() => { localStorage.setItem('equipmentTypes', JSON.stringify(equipmentTypes)) }, [equipmentTypes]);
-    useEffect(() => { localStorage.setItem('equipments', JSON.stringify(equipments)) }, [equipments]);
-    useEffect(() => { localStorage.setItem('breakdownTypes', JSON.stringify(breakdownTypes)) }, [breakdownTypes]);
-    useEffect(() => { localStorage.setItem('breakdowns', JSON.stringify(breakdowns)) }, [breakdowns]);
+        return () => unsubscribe();
+    }, [toast]);
 
-    const addEquipment = (equipment: Omit<Equipment, 'id'>) => {
-        setEquipments(prev => [...prev, { ...equipment, id: `eq-${Date.now()}` }]);
+
+    const addEquipment = async (equipment: Omit<Equipment, 'id'>) => {
+        await addEquipmentFs(equipment);
     };
 
-    const updateEquipment = (updatedEquipment: Equipment) => {
-        setEquipments(prev => prev.map(eq => eq.id === updatedEquipment.id ? updatedEquipment : eq));
+    const updateEquipment = async (updatedEquipment: Equipment) => {
+        await updateEquipmentFs(updatedEquipment);
     };
 
-    const addEquipmentType = (equipmentType: Omit<EquipmentType, 'id'>): EquipmentType => {
-        const newType = { ...equipmentType, id: `et-${Date.now()}` };
-        setEquipmentTypes(prev => [...prev, newType]);
-        return newType;
+    const addEquipmentType = async (equipmentType: Omit<EquipmentType, 'id'>): Promise<EquipmentType> => {
+        return await addEquipmentTypeFs(equipmentType);
     };
     
-    const addBreakdown = (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus }) => {
-        const newBreakdown: Breakdown = {
-            ...breakdown,
-            id: `bd-${Date.now()}`,
-            reportedAt: new Date(),
-            statusHistory: [{
-                id: `su-${Date.now()}`,
-                timestamp: new Date(),
-                status: breakdown.status,
-                updatedBy: breakdown.reportedBy,
-            }],
-            activityLogs: [],
-        };
-        setBreakdowns(prev => [newBreakdown, ...prev]);
+    const addBreakdown = async (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus }) => {
+       await addBreakdownFs(breakdown);
     }
     
-    const addBreakdownType = (breakdownType: Omit<BreakdownType, 'id'>): BreakdownType => {
-        const newType = { ...breakdownType, id: `bt-${Date.now()}` };
-        setBreakdownTypes(prev => [...prev, newType]);
-        return newType;
+    const addBreakdownType = async (breakdownType: Omit<BreakdownType, 'id'>): Promise<BreakdownType> => {
+        return await addBreakdownTypeFs(breakdownType);
     };
 
-    const addTeam = (team: Omit<Team, 'id'>): Team => {
-        const newTeam = { ...team, id: `team-${Date.now()}` };
-        setTeams(prev => [...prev, newTeam]);
-        return newTeam;
+    const addTeam = async (team: Omit<Team, 'id'>): Promise<Team> => {
+        return await addTeamFs(team);
     };
 
-    const updateBreakdown = (breakdown: Breakdown, newStatus: BreakdownStatus, updateDetails: string, teamId: string, newLogText: string, updatedBy: string) => {
-        setBreakdowns(prev => prev.map(bd => {
-            if (bd.id !== breakdown.id) return bd;
-
-            const newHistory: StatusUpdate[] = [...bd.statusHistory];
-            const newLogs: ActivityLog[] = [...bd.activityLogs];
-            
-            const hasStatusChanged = bd.statusHistory[bd.statusHistory.length - 1].status !== newStatus;
-            
-            if (hasStatusChanged || updateDetails) {
-                 newHistory.push({
-                    id: `su-${Date.now()}`,
-                    timestamp: new Date(),
-                    status: newStatus,
-                    details: updateDetails,
-                    updatedBy: updatedBy,
-                });
-            }
-
-            if (newLogText) {
-                newLogs.push({
-                    id: `al-${Date.now()}`,
-                    timestamp: new Date(),
-                    logText: newLogText,
-                    loggedBy: updatedBy,
-                });
-            }
-
-            return {
-                ...bd,
-                teamId,
-                statusHistory: newHistory,
-                activityLogs: newLogs,
-            };
-        }));
+    const updateBreakdown = async (breakdown: Breakdown, newStatus: BreakdownStatus, updateDetails: string, teamId: string, newLogText: string, updatedBy: string) => {
+        await updateBreakdownFs(breakdown, newStatus, updateDetails, teamId, newLogText, updatedBy);
     };
 
 
@@ -186,6 +125,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         addBreakdownType,
         addTeam,
         updateBreakdown,
+        loading,
     };
 
     return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
