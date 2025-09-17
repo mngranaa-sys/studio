@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -26,11 +27,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleLogin = () => {
-    // This is a mock authentication.
-    // In a real app, you'd make an API call to verify credentials.
-    // For this mock, we just check if the user exists and the password is 'password'.
-    const success = login(email, password);
+  const handleLogin = async () => {
+    const success = await login(email, password);
 
     if (!success) {
       toast({

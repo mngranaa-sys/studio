@@ -1,18 +1,22 @@
+
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { User } from '@/lib/types';
 import { initialUsers } from '@/lib/data';
+import { onSnapshot, collection, query, where, getDocs, doc, deleteDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { registerUser as registerUserAction } from '@/services/actions';
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  login: (email: string, password?: string) => boolean;
+  login: (email: string, password?: string) => Promise<boolean>;
   logout: () => void;
-  users: { [key: string]: User };
-  register: (name: string, email: string) => User;
-  deleteUser: (userId: string) => void;
+  register: (name: string, email: string) => Promise<User | null>;
+  deleteUser: (userId: string) => Promise<void>;
+  users: User[];
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -25,46 +29,67 @@ export const useAuth = () => {
   return context;
 };
 
-const getInitialUsers = () => {
-  if (typeof window === 'undefined') return initialUsers;
-  const storedUsers = localStorage.getItem('users');
-  return storedUsers ? JSON.parse(storedUsers) : initialUsers;
-};
-
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [users, setUsers] = useState(getInitialUsers);
+  const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  
-  useEffect(() => {
-    localStorage.setItem('users', JSON.stringify(users));
-  }, [users]);
 
+  useEffect(() => {
+    const q = query(collection(db, 'users'));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const usersData: User[] = [];
+        querySnapshot.forEach((doc) => {
+            usersData.push({ id: doc.id, ...doc.data() } as User);
+        });
+        setUsers(usersData);
+
+        // Seed initial users if collection is empty
+        if (usersData.length === 0) {
+          Object.values(initialUsers).forEach(async (userToSeed) => {
+            await registerUserAction(userToSeed.name, userToSeed.email, userToSeed.role);
+          });
+        }
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     const loggedInUserId = localStorage.getItem('loggedInUserId');
-    if (loggedInUserId && users[loggedInUserId]) {
-      setUser(users[loggedInUserId]);
-    } else if (loggedInUserId) {
-      // Clear invalid ID from storage
-      localStorage.removeItem('loggedInUserId');
+    if (loggedInUserId && users.length > 0) {
+      const currentUser = users.find(u => u.id === loggedInUserId);
+      if (currentUser) {
+        setUser(currentUser);
+      } else {
+        localStorage.removeItem('loggedInUserId');
+      }
     }
-    setIsLoading(false);
+    if (!loggedInUserId) {
+        setIsLoading(false);
+    }
   }, [users]);
+  
+   useEffect(() => {
+    if (user) {
+        setIsLoading(false);
+    }
+   }, [user]);
 
-  const login = (email: string, password?: string) => {
-    // In this mock, we only check the password if it's provided.
-    // The main check is finding the user by email.
+
+  const login = async (email: string, password?: string) => {
     if (password && password !== 'password') return false;
     
-    const foundUser = Object.values(users).find((u) => u.email === email);
-    if (foundUser) {
-      localStorage.setItem('loggedInUserId', foundUser.id);
-      setUser(foundUser);
-      router.push('/dashboard');
-      return true;
+    const q = query(collection(db, "users"), where("email", "==", email));
+    const querySnapshot = await getDocs(q);
+
+    if (!querySnapshot.empty) {
+        const userDoc = querySnapshot.docs[0];
+        const foundUser = { id: userDoc.id, ...userDoc.data() } as User;
+        localStorage.setItem('loggedInUserId', foundUser.id);
+        setUser(foundUser);
+        router.push('/dashboard');
+        return true;
     }
     return false;
   };
@@ -75,24 +100,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/login');
   };
 
-  const register = (name: string, email: string) => {
-    const newUserId = `user-${Object.keys(users).length + 1}`;
-    const newUser: User = {
-      id: newUserId,
-      name,
-      email,
-      role: 'User',
-    };
-    setUsers(prev => ({ ...prev, [newUserId]: newUser }));
-    return newUser;
+  const register = async (name: string, email: string): Promise<User | null> => {
+    return await registerUserAction(name, email);
   };
 
-  const deleteUser = (userId: string) => {
-    setUsers(prev => {
-        const newUsers = { ...prev };
-        delete newUsers[userId];
-        return newUsers;
-    });
+  const deleteUser = async (userId: string) => {
+    await deleteDoc(doc(db, "users", userId));
   };
   
   const value = {

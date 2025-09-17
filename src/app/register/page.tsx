@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -27,7 +28,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (!name || !email || !password) {
       toast({
         variant: 'destructive',
@@ -37,7 +38,7 @@ export default function RegisterPage() {
       return;
     }
 
-    const existingUser = Object.values(users).find((u) => u.email === email);
+    const existingUser = users.find((u) => u.email === email);
     if (existingUser) {
       toast({
         variant: 'destructive',
@@ -47,14 +48,21 @@ export default function RegisterPage() {
       return;
     }
 
-    register(name, email);
+    const newUser = await register(name, email);
     
-    toast({
-      title: 'Registration Successful',
-      description: 'You can now log in with your credentials. Your default password is "password".',
-    });
-    
-    router.push('/login');
+    if (newUser) {
+      toast({
+        title: 'Registration Successful',
+        description: 'You can now log in with your credentials. Your default password is "password".',
+      });
+      router.push('/login');
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Registration Failed',
+            description: 'Something went wrong. Please try again.',
+        });
+    }
   };
 
   return (

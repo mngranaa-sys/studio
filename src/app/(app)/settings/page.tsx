@@ -1,6 +1,6 @@
+
 'use client';
 
-import { useApp } from '@/components/app-layout';
 import { User, UserRole } from '@/lib/types';
 import { useState } from 'react';
 import {
@@ -33,10 +33,10 @@ import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/components/auth-provider';
 import { useToast } from '@/hooks/use-toast';
+import { updateUserRole } from '@/services/actions';
 
 export default function SettingsPage() {
-  const { user: currentUser } = useApp();
-  const { users, deleteUser } = useAuth();
+  const { user: currentUser, users, deleteUser } = useAuth();
   const { toast } = useToast();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
@@ -51,8 +51,12 @@ export default function SettingsPage() {
     );
   }
 
-  const handleRoleChange = (userId: string, newRole: UserRole) => {
-    console.log(`Changing user ${userId} role to ${newRole}. This is not persisted in the mock.`);
+  const handleRoleChange = async (userId: string, newRole: UserRole) => {
+    await updateUserRole(userId, newRole);
+    toast({
+        title: "User Role Updated",
+        description: `Role has been changed to ${newRole}.`,
+    });
   };
 
   const handleDeleteClick = (user: User) => {
@@ -60,9 +64,9 @@ export default function SettingsPage() {
     setIsDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (userToDelete) {
-      deleteUser(userToDelete.id);
+      await deleteUser(userToDelete.id);
       toast({
         title: "User Deleted",
         description: `User ${userToDelete.name} has been removed.`,
@@ -87,7 +91,7 @@ export default function SettingsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {Object.values(users).map((user) => (
+              {users.map((user) => (
                 <TableRow key={user.id}>
                   <TableCell className="font-medium">{user.name}</TableCell>
                   <TableCell>{user.email}</TableCell>

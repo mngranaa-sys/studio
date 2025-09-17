@@ -10,7 +10,9 @@ import {
     Breakdown, 
     BreakdownStatus, 
     StatusUpdate,
-    ActivityLog
+    ActivityLog,
+    User,
+    UserRole
 } from '@/lib/types';
 import { 
     collection, 
@@ -118,4 +120,24 @@ export const updateBreakdown = async (breakdownId: string, newStatus: BreakdownS
             transaction.update(breakdownRef, updates);
         }
     });
+};
+
+export const registerUser = async (name: string, email: string, role: UserRole = 'User'): Promise<User | null> => {
+    try {
+        const newUser: Omit<User, 'id'> = {
+            name,
+            email,
+            role,
+        };
+        const docRef = await addDoc(collection(db, "users"), newUser);
+        return { id: docRef.id, ...newUser };
+    } catch (error) {
+        console.error("Error registering user:", error);
+        return null;
+    }
+}
+
+export const updateUserRole = async (userId: string, newRole: UserRole): Promise<void> => {
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, { role: newRole });
 };
