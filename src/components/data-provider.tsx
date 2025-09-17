@@ -1,8 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { 
-    initialUsers, 
     initialTeams, 
     initialEquipmentTypes, 
     initialEquipments, 
@@ -20,9 +19,40 @@ import {
     StatusUpdate,
     ActivityLog
 } from '@/lib/types';
+import { useAuth } from './auth-provider';
+
+// Helper to get data from localStorage
+const getInitialState = <T,>(key: string, initialData: T): T => {
+    if (typeof window === 'undefined') return initialData;
+    try {
+        const item = window.localStorage.getItem(key);
+        if (item) {
+             const parsed = JSON.parse(item);
+             // Date objects are not preserved in JSON, so we need to revive them
+             if (key === 'breakdowns') {
+                return parsed.map((bd: any) => ({
+                    ...bd,
+                    reportedAt: new Date(bd.reportedAt),
+                    statusHistory: bd.statusHistory.map((sh: any) => ({
+                        ...sh,
+                        timestamp: new Date(sh.timestamp)
+                    })),
+                    activityLogs: bd.activityLogs.map((al: any) => ({
+                        ...al,
+                        timestamp: new Date(al.timestamp)
+                    })),
+                })) as T;
+             }
+             return parsed;
+        }
+    } catch (error) {
+        console.error(`Error reading from localStorage for key "${key}":`, error);
+    }
+    return initialData;
+};
+
 
 interface DataContextType {
-    users: { [key: string]: User };
     teams: Team[];
     equipmentTypes: EquipmentType[];
     equipments: Equipment[];
@@ -48,12 +78,20 @@ export const useData = () => {
 };
 
 export function DataProvider({ children }: { children: ReactNode }) {
-    const [users, setUsers] = useState(initialUsers);
-    const [teams, setTeams] = useState(initialTeams);
-    const [equipmentTypes, setEquipmentTypes] = useState(initialEquipmentTypes);
-    const [equipments, setEquipments] = useState(initialEquipments);
-    const [breakdownTypes, setBreakdownTypes] = useState(initialBreakdownTypes);
-    const [breakdowns, setBreakdowns] = useState(initialBreakdowns);
+    const { users } = useAuth();
+    
+    const [teams, setTeams] = useState<Team[]>(() => getInitialState('teams', initialTeams));
+    const [equipmentTypes, setEquipmentTypes] = useState<EquipmentType[]>(() => getInitialState('equipmentTypes', initialEquipmentTypes));
+    const [equipments, setEquipments] = useState<Equipment[]>(() => getInitialState('equipments', initialEquipments));
+    const [breakdownTypes, setBreakdownTypes] = useState<BreakdownType[]>(() => getInitialState('breakdownTypes', initialBreakdownTypes));
+    const [breakdowns, setBreakdowns] = useState<Breakdown[]>(() => getInitialState('breakdowns', initialBreakdowns));
+
+    // Effects to persist state to localStorage
+    useEffect(() => { localStorage.setItem('teams', JSON.stringify(teams)) }, [teams]);
+    useEffect(() => { localStorage.setItem('equipmentTypes', JSON.stringify(equipmentTypes)) }, [equipmentTypes]);
+    useEffect(() => { localStorage.setItem('equipments', JSON.stringify(equipments)) }, [equipments]);
+    useEffect(() => { localStorage.setItem('breakdownTypes', JSON.stringify(breakdownTypes)) }, [breakdownTypes]);
+    useEffect(() => { localStorage.setItem('breakdowns', JSON.stringify(breakdowns)) }, [breakdowns]);
 
     const addEquipment = (equipment: Omit<Equipment, 'id'>) => {
         setEquipments(prev => [...prev, { ...equipment, id: `eq-${Date.now()}` }]);
@@ -136,7 +174,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
 
     const value = {
-        users,
         teams,
         equipmentTypes,
         equipments,

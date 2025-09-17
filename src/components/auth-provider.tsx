@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { User } from '@/lib/types';
 import { initialUsers } from '@/lib/data';
 
@@ -25,11 +25,23 @@ export const useAuth = () => {
   return context;
 };
 
+const getInitialUsers = () => {
+  if (typeof window === 'undefined') return initialUsers;
+  const storedUsers = localStorage.getItem('users');
+  return storedUsers ? JSON.parse(storedUsers) : initialUsers;
+};
+
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [users, setUsers] = useState(initialUsers);
+  const [users, setUsers] = useState(getInitialUsers);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
+  
+  useEffect(() => {
+    localStorage.setItem('users', JSON.stringify(users));
+  }, [users]);
+
 
   useEffect(() => {
     const loggedInUserId = localStorage.getItem('loggedInUserId');
