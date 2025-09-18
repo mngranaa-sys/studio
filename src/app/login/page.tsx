@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { CoalIndiaLogo } from '@/components/coal-india-logo';
-import { useAuth } from '@/components/auth-provider';
+import { useAuth } from '@/components-auth-provider';
 
 
 export default function LoginPage() {
@@ -30,11 +30,13 @@ export default function LoginPage() {
   const handleLogin = async () => {
     const success = await login(email, password);
 
-    if (!success) {
+    if (success) {
+        router.push('/dashboard');
+    } else {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: 'Invalid email or password. Please check your Firestore security rules if this persists.',
+        description: 'Invalid email or password. Please check your credentials and try again.',
       });
     }
   };

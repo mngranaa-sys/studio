@@ -4,10 +4,10 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { User, UserRole } from '@/lib/types';
-import { initialUsers } from '@/lib/data';
 import { onSnapshot, collection, query, where, getDocs, doc, deleteDoc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { registerUser as registerUserAction } from '@/services/actions';
+import { initialUsers } from '@/lib/data';
 
 interface AuthContextType {
   user: User | null;
@@ -108,7 +108,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const foundUser = { id: querySnapshot.docs[0].id, ...querySnapshot.docs[0].data() } as User;
             localStorage.setItem('loggedInUserId', foundUser.id);
             setUser(foundUser);
-            router.push('/dashboard');
             return true;
         }
     } catch(e) {
