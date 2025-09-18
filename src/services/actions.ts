@@ -25,7 +25,8 @@ import {
     Timestamp,
     query,
     where,
-    getDocs
+    getDocs,
+    getDoc
 } from 'firebase/firestore';
 
 const isTimestamp = (value: any): value is Timestamp => {
@@ -64,7 +65,7 @@ export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'st
         reportedAt: serverTimestamp(),
         statusHistory: [{
             id: `su-${Date.now()}`,
-            timestamp: serverTimestamp(),
+            timestamp: new Date(),
             status: bd.status,
             updatedBy: bd.reportedBy,
         }],
@@ -151,3 +152,24 @@ export const updateUserRole = async (userId: string, newRole: UserRole): Promise
     const userRef = doc(db, 'users', userId);
     await updateDoc(userRef, { role: newRole });
 };
+
+export const findUserByRole = async (role: UserRole): Promise<User | null> => {
+    const targetEmail = role === 'Admin' ? 'admin@washery.watch' : 'user@washery.watch';
+    const q = query(collection(db, "users"), where("email", "==", targetEmail));
+    const querySnapshot = await getDocs(q);
+
+    if (!querySnapshot.empty) {
+        const doc = querySnapshot.docs[0];
+        return { id: doc.id, ...doc.data() } as User;
+    }
+    return null;
+}
+
+export const findUserById = async (userId: string): Promise<User | null> => {
+    const userDocRef = doc(db, 'users', userId);
+    const userDocSnapshot = await getDoc(userDocRef);
+    if (userDocSnapshot.exists()) {
+        return { id: userDocSnapshot.id, ...userDocSnapshot.data() } as User;
+    }
+    return null;
+}
