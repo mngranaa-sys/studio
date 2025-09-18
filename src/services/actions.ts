@@ -59,18 +59,35 @@ export const addBreakdownType = async (bt: Omit<BreakdownType, 'id'>): Promise<B
     return { id: docRef.id, ...bt };
 };
 
-export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus }) => {
-    const newBreakdown = {
-        ...bd,
+export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string }) => {
+    const { status, reason, initialLog, ...rest } = bd;
+    
+    const newBreakdown: Omit<Breakdown, 'id'> = {
+        ...rest,
         reportedAt: serverTimestamp(),
-        statusHistory: [{
-            id: `su-${Date.now()}`,
-            timestamp: new Date(),
-            status: bd.status,
-            updatedBy: bd.reportedBy,
-        }],
+        statusHistory: [],
         activityLogs: [],
     };
+
+    const newStatusUpdate: StatusUpdate = {
+        id: `su-${Date.now()}`,
+        timestamp: new Date(), // Use client-side timestamp here
+        status: status,
+        updatedBy: bd.reportedBy,
+        details: reason
+    };
+    newBreakdown.statusHistory.push(newStatusUpdate);
+
+    if (initialLog) {
+        const newLog: ActivityLog = {
+            id: `al-${Date.now()}`,
+            timestamp: new Date(), // And here
+            logText: initialLog,
+            loggedBy: bd.reportedBy,
+        };
+        newBreakdown.activityLogs.push(newLog);
+    }
+    
     await addDoc(collection(db, "breakdowns"), newBreakdown);
 };
 
@@ -90,8 +107,8 @@ export const updateBreakdown = async (breakdownId: string, newStatus: BreakdownS
         let hasStatusChanged = true;
         if (currentData.statusHistory && currentData.statusHistory.length > 0) {
             const latestStatus = currentData.statusHistory.reduce((latest, current) => {
-                const latestTime = isTimestamp(latest.timestamp) ? latest.timestamp.toMillis() : new Date(latest.timestamp).getTime();
-                const currentTime = isTimestamp(current.timestamp) ? current.timestamp.toMillis() : new Date(current.timestamp).getTime();
+                const latestTime = isTimestamp(latest.timestamp) ? latest.timestamp.toMillis() : new Date(latest.timestamp as any).getTime();
+                const currentTime = isTimestamp(current.timestamp) ? current.timestamp.toMillis() : new Date(current.timestamp as any).getTime();
                 return currentTime > latestTime ? current : latest;
             });
             hasStatusChanged = latestStatus.status !== newStatus;

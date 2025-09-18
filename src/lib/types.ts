@@ -22,7 +22,7 @@ export type EquipmentType = {
   name: string;
 };
 
-export type BreakdownStatus = 'Not started yet' | 'Started' | 'Under Progress' | 'Pending' | 'Ready to operate';
+export type BreakdownStatus = 'Maintenance not started yet' | 'Maintenance started' | 'Under Progress' | 'Pending' | 'Ready to operate';
 
 export type StatusUpdate = {
   id: string;
@@ -66,6 +66,7 @@ export type BreakdownView = {
   id:string;
   unitNo: string;
   equipmentType: string;
+  breakdownType: string;
   breakdownDetails: string;
   reportedAt: Date;
   team?: string;

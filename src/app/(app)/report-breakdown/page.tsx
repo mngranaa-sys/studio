@@ -26,16 +26,20 @@ export default function ReportBreakdownPage() {
 
   const [equipmentId, setEquipmentId] = useState("");
   const [details, setDetails] = useState("");
-  const [status, setStatus] = useState<BreakdownStatus>("Not started yet");
+  const [status, setStatus] = useState<BreakdownStatus>("Maintenance not started yet");
   const [bdTypeId, setBdTypeId] = useState("");
+  const [reason, setReason] = useState("");
+  const [activityLog, setActivityLog] = useState("");
   
   const [bdTypePopoverOpen, setBdTypePopoverOpen] = useState(false);
 
   const resetForm = () => {
     setEquipmentId('');
     setDetails('');
-    setStatus('Not started yet');
+    setStatus('Maintenance not started yet');
     setBdTypeId('');
+    setReason('');
+    setActivityLog('');
   }
 
   const handleSubmit = async () => {
@@ -54,6 +58,8 @@ export default function ReportBreakdownPage() {
       breakdownTypeId: bdTypeId,
       reportedBy: user.name,
       status: status,
+      reason: status === 'Maintenance not started yet' ? reason : undefined,
+      initialLog: status === 'Maintenance started' ? activityLog : undefined,
     });
     
     toast({
@@ -164,11 +170,27 @@ export default function ReportBreakdownPage() {
                             <SelectValue placeholder="Set initial status" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="Not started yet">Not started yet</SelectItem>
-                            <SelectItem value="Started">Maintenance started</SelectItem>
+                            <SelectItem value="Maintenance not started yet">Maintenance not started yet</SelectItem>
+                            <SelectItem value="Maintenance started">Maintenance started</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
+                {status === 'Maintenance not started yet' && (
+                    <div className="grid grid-cols-4 items-start gap-4">
+                        <Label htmlFor="reason" className="text-right pt-2">
+                        Reason
+                        </Label>
+                        <Textarea id="reason" placeholder="Reason for not starting..." className="col-span-3" value={reason} onChange={e => setReason(e.target.value)} />
+                    </div>
+                )}
+                {status === 'Maintenance started' && (
+                    <div className="grid grid-cols-4 items-start gap-4">
+                        <Label htmlFor="activity-log" className="text-right pt-2">
+                        Activity Log
+                        </Label>
+                        <Textarea id="activity-log" placeholder="Initial activity log..." className="col-span-3" value={activityLog} onChange={e => setActivityLog(e.target.value)} />
+                    </div>
+                )}
             </div>
         </CardContent>
         <CardFooter>

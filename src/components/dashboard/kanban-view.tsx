@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from 'react';
@@ -7,8 +8,8 @@ import { BreakdownDetailsSheet } from '../breakdown-details-sheet';
 import { ScrollArea, ScrollBar } from '../ui/scroll-area';
 
 const statusOrder: BreakdownStatus[] = [
-  'Not started yet',
-  'Started',
+  'Maintenance not started yet',
+  'Maintenance started',
   'Under Progress',
   'Pending',
   'Ready to operate',

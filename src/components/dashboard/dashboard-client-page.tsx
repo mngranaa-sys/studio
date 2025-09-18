@@ -1,3 +1,4 @@
+
 "use client";
 
 import { GanttChart, Columns, Calendar } from 'lucide-react';
@@ -10,11 +11,12 @@ import DateView from '@/components/dashboard/date-view';
 import { useData } from '@/components/data-provider';
 
 export default function DashboardPageClient() {
-  const { breakdowns, equipments, equipmentTypes, teams } = useData();
+  const { breakdowns, equipments, equipmentTypes, teams, breakdownTypes } = useData();
 
   const processedBreakdowns: BreakdownView[] = breakdowns.map((bd) => {
     const equipment = equipments.find((eq) => eq.id === bd.equipmentId);
     const eqType = equipmentTypes.find((et) => et.id === equipment?.typeId);
+    const bdType = breakdownTypes.find((bt) => bt.id === bd.breakdownTypeId);
     const team = teams.find((t) => t.id === bd.teamId);
     const status = getBreakdownStatus(bd);
     const duration = getBreakdownDuration(bd);
@@ -23,6 +25,7 @@ export default function DashboardPageClient() {
       id: bd.id,
       unitNo: equipment?.unitNo ?? 'N/A',
       equipmentType: eqType?.name ?? 'N/A',
+      breakdownType: bdType?.name ?? 'N/A',
       breakdownDetails: bd.breakdownDetails,
       reportedAt: bd.reportedAt,
       team: team?.name,

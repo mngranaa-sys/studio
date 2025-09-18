@@ -1,3 +1,4 @@
+
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { Breakdown, BreakdownStatus, StatusUpdate } from "./types";
@@ -9,10 +10,10 @@ export function cn(...inputs: ClassValue[]) {
 
 export function getBreakdownStatus(breakdown: Breakdown): BreakdownStatus {
   if (breakdown.statusHistory.length === 0) {
-    return 'Not started yet';
+    return 'Maintenance not started yet';
   }
   const latestStatus = breakdown.statusHistory.reduce((latest, current) => {
-    return new Date(current.timestamp) > new Date(latest.timestamp) ? current : latest;
+    return new Date(current.timestamp as any) > new Date(latest.timestamp as any) ? current : latest;
   });
   return latestStatus.status;
 }
@@ -22,8 +23,8 @@ export function getBreakdownDuration(breakdown: Breakdown): string {
     if (status === 'Ready to operate') {
         const readyUpdate = breakdown.statusHistory.find(s => s.status === 'Ready to operate');
         if (readyUpdate) {
-            return formatDistance(breakdown.reportedAt, readyUpdate.timestamp);
+            return formatDistance(new Date(breakdown.reportedAt as any), new Date(readyUpdate.timestamp as any));
         }
     }
-    return formatDistanceToNow(breakdown.reportedAt, { addSuffix: true });
+    return formatDistanceToNow(new Date(breakdown.reportedAt as any), { addSuffix: true });
 }

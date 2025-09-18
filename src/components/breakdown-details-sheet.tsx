@@ -48,8 +48,8 @@ interface BreakdownDetailsSheetProps {
 }
 
 const statusOrder: BreakdownStatus[] = [
-  'Not started yet',
-  'Started',
+  'Maintenance not started yet',
+  'Maintenance started',
   'Under Progress',
   'Pending',
   'Ready to operate',
@@ -61,8 +61,8 @@ const StatusIcon: React.FC<{ status: BreakdownStatus; className?: string }> = ({
     case 'Ready to operate': return <CheckCircle2 {...props} />;
     case 'Under Progress': return <Loader {...props} />;
     case 'Pending': return <PauseCircle {...props} />;
-    case 'Started': return <PlayCircle {...props} />;
-    case 'Not started yet': return <CircleOff {...props} />;
+    case 'Maintenance started': return <PlayCircle {...props} />;
+    case 'Maintenance not started yet': return <CircleOff {...props} />;
     default: return null;
   }
 };
@@ -75,7 +75,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   const userRole = user?.role;
   const [teamPopoverOpen, setTeamPopoverOpen] = useState(false);
   const [teamValue, setTeamValue] = useState("");
-  const [statusValue, setStatusValue] = useState<BreakdownStatus>('Not started yet');
+  const [statusValue, setStatusValue] = useState<BreakdownStatus>('Maintenance not started yet');
   const [updateDetails, setUpdateDetails] = useState('');
   const [newLogText, setNewLogText] = useState('');
   
