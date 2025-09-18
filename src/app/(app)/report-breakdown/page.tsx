@@ -17,6 +17,7 @@ import { useApp } from "@/components/app-layout";
 import { BreakdownStatus, Team } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
+import { updateTeamMembers } from "@/services/actions";
 
 const CreateTeamForm = ({ onCreate }: { onCreate: (team: Omit<Team, 'id'>) => void }) => {
     const [teamName, setTeamName] = useState('');
@@ -66,9 +67,19 @@ export default function ReportBreakdownPage() {
   const [bdTypeId, setBdTypeId] = useState("");
   const [activityLog, setActivityLog] = useState("");
   const [teamId, setTeamId] = useState("");
+  const [teamMembers, setTeamMembers] = useState<number | ''>('');
   
   const [bdTypePopoverOpen, setBdTypePopoverOpen] = useState(false);
   const [teamPopoverOpen, setTeamPopoverOpen] = useState(false);
+
+  useEffect(() => {
+    if (teamId) {
+      const selectedTeam = teams.find(t => t.id === teamId);
+      setTeamMembers(selectedTeam?.members || '');
+    } else {
+      setTeamMembers('');
+    }
+  }, [teamId, teams]);
 
   const resetForm = () => {
     setEquipmentId('');
@@ -77,6 +88,7 @@ export default function ReportBreakdownPage() {
     setBdTypeId('');
     setActivityLog('');
     setTeamId('');
+    setTeamMembers('');
   }
 
   const handleSubmit = async () => {
@@ -88,6 +100,15 @@ export default function ReportBreakdownPage() {
       });
       return;
     }
+    
+    if (teamId) {
+        const selectedTeam = teams.find(t => t.id === teamId);
+        const currentMembers = selectedTeam?.members || 0;
+        const newMembers = teamMembers === '' ? 0 : Number(teamMembers);
+        if (currentMembers !== newMembers) {
+            await updateTeamMembers(teamId, newMembers);
+        }
+    }
 
     await addBreakdown({
       equipmentId,
@@ -95,7 +116,7 @@ export default function ReportBreakdownPage() {
       breakdownTypeId: bdTypeId,
       reportedBy: user.name,
       status: status,
-      initialLog: activityLog || undefined,
+      initialLog: status === 'Maintenance started' ? activityLog : undefined,
       teamId: teamId || undefined,
     });
     
@@ -194,68 +215,85 @@ export default function ReportBreakdownPage() {
                     </Popover>
                 </div>
                 {user?.role === 'Admin' && (
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="team" className="text-right">
-                        Assign Team
-                        </Label>
-                        <Popover open={teamPopoverOpen} onOpenChange={setTeamPopoverOpen}>
-                            <PopoverTrigger asChild>
-                                <Button
-                                variant="outline"
-                                role="combobox"
-                                aria-expanded={teamPopoverOpen}
-                                className="col-span-3 justify-between"
-                                >
-                                {teamId
-                                    ? teams.find((team) => team.id === teamId)?.name
-                                    : "Select team..."}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                                <Command>
-                                    <CommandInput placeholder="Search team or create new..." />
-                                    <CommandList>
-                                        <CommandEmpty>
-                                           <CreateTeamForm onCreate={async (teamData) => {
-                                                const newTeam = await addTeam(teamData);
-                                                setTeamId(newTeam.id);
-                                                setTeamPopoverOpen(false);
-                                           }} />
-                                        </CommandEmpty>
-                                        <CommandGroup>
-                                        {teams.map((team) => (
-                                            <CommandItem
-                                            key={team.id}
-                                            value={team.id}
-                                            onSelect={(currentValue) => {
-                                                setTeamId(currentValue === teamId ? "" : currentValue);
-                                                setTeamPopoverOpen(false);
-                                            }}
-                                            >
-                                                <Check
-                                                    className={cn(
-                                                    "mr-2 h-4 w-4",
-                                                    teamId === team.id ? "opacity-100" : "opacity-0"
-                                                    )}
-                                                />
-                                                <div className="flex justify-between w-full items-center">
-                                                  <span>{team.name}</span>
-                                                  {team.members && (
-                                                    <div className="flex items-center text-xs text-muted-foreground">
-                                                      <Users className="w-3 h-3 mr-1" />
-                                                      {team.members}
+                    <>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="team" className="text-right">
+                            Assign Team
+                            </Label>
+                            <Popover open={teamPopoverOpen} onOpenChange={setTeamPopoverOpen}>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                    variant="outline"
+                                    role="combobox"
+                                    aria-expanded={teamPopoverOpen}
+                                    className="col-span-3 justify-between"
+                                    >
+                                    {teamId
+                                        ? teams.find((team) => team.id === teamId)?.name
+                                        : "Select team..."}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                    <Command>
+                                        <CommandInput placeholder="Search team or create new..." />
+                                        <CommandList>
+                                            <CommandEmpty>
+                                               <CreateTeamForm onCreate={async (teamData) => {
+                                                    const newTeam = await addTeam(teamData);
+                                                    setTeamId(newTeam.id);
+                                                    setTeamPopoverOpen(false);
+                                               }} />
+                                            </CommandEmpty>
+                                            <CommandGroup>
+                                            {teams.map((team) => (
+                                                <CommandItem
+                                                key={team.id}
+                                                value={team.id}
+                                                onSelect={(currentValue) => {
+                                                    setTeamId(currentValue === teamId ? "" : currentValue);
+                                                    setTeamPopoverOpen(false);
+                                                }}
+                                                >
+                                                    <Check
+                                                        className={cn(
+                                                        "mr-2 h-4 w-4",
+                                                        teamId === team.id ? "opacity-100" : "opacity-0"
+                                                        )}
+                                                    />
+                                                    <div className="flex justify-between w-full items-center">
+                                                      <span>{team.name}</span>
+                                                      {team.members && (
+                                                        <div className="flex items-center text-xs text-muted-foreground">
+                                                          <Users className="w-3 h-3 mr-1" />
+                                                          {team.members}
+                                                        </div>
+                                                      )}
                                                     </div>
-                                                  )}
-                                                </div>
-                                            </CommandItem>
-                                        ))}
-                                        </CommandGroup>
-                                    </CommandList>
-                                </Command>
-                            </PopoverContent>
-                        </Popover>
-                    </div>
+                                                </CommandItem>
+                                            ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                        {teamId && (
+                           <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="team-size" className="text-right">
+                                Team Size
+                                </Label>
+                                <Input
+                                    id="team-size"
+                                    type="number"
+                                    placeholder="Number of members..."
+                                    value={teamMembers}
+                                    onChange={(e) => setTeamMembers(e.target.value === '' ? '' : Number(e.target.value))}
+                                    className="col-span-3"
+                                />
+                            </div>
+                        )}
+                    </>
                 )}
                 <div className="grid grid-cols-4 items-start gap-4">
                     <Label htmlFor="details" className="text-right pt-2">
@@ -302,5 +340,3 @@ export default function ReportBreakdownPage() {
     </div>
   )
 }
-
-    

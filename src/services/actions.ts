@@ -39,6 +39,11 @@ export const addTeam = async (team: Omit<Team, 'id'>): Promise<Team> => {
     return { id: docRef.id, ...team };
 };
 
+export const updateTeamMembers = async (teamId: string, members: number): Promise<void> => {
+    const teamRef = doc(db, 'teams', teamId);
+    await updateDoc(teamRef, { members });
+};
+
 export const addEquipmentType = async (et: Omit<EquipmentType, 'id'>): Promise<EquipmentType> => {
     const docRef = await addDoc(collection(db, "equipmentTypes"), et);
     return { id: docRef.id, ...et };
@@ -62,33 +67,31 @@ export const addBreakdownType = async (bt: Omit<BreakdownType, 'id'>): Promise<B
 export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, initialLog?: string, teamId?: string }) => {
     const { status, initialLog, ...rest } = bd;
     
-    const newBreakdown: Omit<Breakdown, 'id' | 'statusHistory'> = {
+    const newBreakdown: Omit<Breakdown, 'id' | 'statusHistory' | 'activityLogs'> = {
         ...rest,
         reportedAt: serverTimestamp(),
-        activityLogs: [],
     };
 
-    const newStatusUpdate: StatusUpdate = {
-        id: `su-${Date.now()}`,
-        timestamp: new Date(),
+    const newStatusUpdate: Omit<StatusUpdate, 'id'> = {
+        timestamp: new Date(), // Use client-side timestamp
         status: status,
         updatedBy: bd.reportedBy,
     };
     
+    const initialActivityLogs: ActivityLog[] = [];
     if (initialLog) {
-        const newLog: ActivityLog = {
-            id: `al-${Date.now()}`,
-            timestamp: new Date(),
+        const newLog: Omit<ActivityLog, 'id'> = {
+            timestamp: new Date(), // Use client-side timestamp
             logText: initialLog,
             loggedBy: bd.reportedBy,
         };
-        (newBreakdown.activityLogs as ActivityLog[]).push(newLog);
+        initialActivityLogs.push({ id: `al-${Date.now()}`, ...newLog });
     }
     
-    const breakdownRef = await addDoc(collection(db, "breakdowns"), newBreakdown);
-    
-    await updateDoc(breakdownRef, {
-        statusHistory: arrayUnion(newStatusUpdate)
+    const breakdownRef = await addDoc(collection(db, "breakdowns"), {
+      ...newBreakdown,
+      statusHistory: [{ id: `su-${Date.now()}`, ...newStatusUpdate }],
+      activityLogs: initialActivityLogs,
     });
 };
 
@@ -193,5 +196,3 @@ export const findUserById = async (userId: string): Promise<User | null> => {
     }
     return null;
 }
-
-    
