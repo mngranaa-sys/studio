@@ -35,7 +35,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
+  // Effect for fetching all users, only runs when a user is logged in
   useEffect(() => {
+    if (!user) {
+        setUsers([]); // Clear users when logged out
+        return;
+    }
+
     const q = query(collection(db, 'users'));
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
         const usersData: User[] = [];
@@ -43,54 +49,72 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             usersData.push({ id: doc.id, ...doc.data() } as User);
         });
         setUsers(usersData);
-
+        
         // Seed initial users if collection is empty
-        if (usersData.length === 0) {
+        if (usersData.length === 0 && user?.role === 'Admin') {
           Object.values(initialUsers).forEach(async (userToSeed) => {
             await registerUserAction(userToSeed.name, userToSeed.email, userToSeed.role);
           });
         }
+    }, (error) => {
+        console.error("Error fetching users collection:", error);
+        // This might happen due to security rules. We'll clear the users list.
+        setUsers([]);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
+  // Effect for checking logged in state from local storage
   useEffect(() => {
     const loggedInUserId = localStorage.getItem('loggedInUserId');
-    if (loggedInUserId && users.length > 0) {
-      const currentUser = users.find(u => u.id === loggedInUserId);
-      if (currentUser) {
-        setUser(currentUser);
-      } else {
-        localStorage.removeItem('loggedInUserId');
-      }
-    }
-    if (!loggedInUserId) {
+    if (loggedInUserId) {
+        const fetchUser = async () => {
+            const q = query(collection(db, 'users'), where('__name__', '==', loggedInUserId));
+            try {
+                const querySnapshot = await getDocs(q);
+                if (!querySnapshot.empty) {
+                    const userDoc = querySnapshot.docs[0];
+                    const currentUser = { id: userDoc.id, ...userDoc.data() } as User;
+                    setUser(currentUser);
+                } else {
+                    // User not found in DB, clear local storage
+                    localStorage.removeItem('loggedInUserId');
+                }
+            } catch (e) {
+                console.error("Failed to fetch logged in user:", e);
+                // Likely a permissions issue, log them out.
+                localStorage.removeItem('loggedInUserId');
+            } finally {
+                setIsLoading(false);
+            }
+        }
+        fetchUser();
+    } else {
         setIsLoading(false);
     }
-  }, [users]);
-  
-   useEffect(() => {
-    if (user) {
-        setIsLoading(false);
-    }
-   }, [user]);
+  }, []);
 
 
   const login = async (email: string, password?: string) => {
     if (password && password !== 'password') return false;
     
     const q = query(collection(db, "users"), where("email", "==", email));
-    const querySnapshot = await getDocs(q);
-
-    if (!querySnapshot.empty) {
-        const userDoc = querySnapshot.docs[0];
-        const foundUser = { id: userDoc.id, ...userDoc.data() } as User;
-        localStorage.setItem('loggedInUserId', foundUser.id);
-        setUser(foundUser);
-        router.push('/dashboard');
-        return true;
+    
+    try {
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            const userDoc = querySnapshot.docs[0];
+            const foundUser = { id: userDoc.id, ...userDoc.data() } as User;
+            localStorage.setItem('loggedInUserId', foundUser.id);
+            setUser(foundUser);
+            router.push('/dashboard');
+            return true;
+        }
+    } catch(e) {
+         console.error("Login failed, possibly due to permissions on users collection for unauthenticated users.");
     }
+
     return false;
   };
 
@@ -101,6 +125,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (name: string, email: string): Promise<User | null> => {
+     try {
+        // Check if user exists first. This might fail if rules don't allow unauthenticated reads.
+        const q = query(collection(db, "users"), where("email", "==", email));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            console.error("User already exists");
+            return null;
+        }
+    } catch(e) {
+        console.warn("Could not check if user exists. Proceeding with registration. This might fail if user exists.");
+    }
     return await registerUserAction(name, email);
   };
 
