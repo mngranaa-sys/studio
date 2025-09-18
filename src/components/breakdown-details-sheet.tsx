@@ -10,7 +10,6 @@ import {
   SheetFooter,
 } from '@/components/ui/sheet';
 import { BreakdownStatus, BreakdownView, Team } from '@/lib/types';
-import { useApp } from './app-layout';
 import { Badge } from './ui/badge';
 import {
   Clock,
@@ -33,7 +32,6 @@ import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Textarea } from './ui/textarea';
 import { Button } from './ui/button';
-import { SuggestUpdateButton } from './suggest-update-button';
 import { useEffect, useState } from 'react';
 import { Popover, PopoverTrigger, PopoverContent } from './ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
@@ -74,8 +72,8 @@ const CreateTeamForm = ({ onCreate }: { onCreate: (team: Omit<Team, 'id'>) => vo
     const [teamMembers, setTeamMembers] = useState<number | ''>('');
 
     const handleCreate = () => {
-        if (teamName && teamMembers !== '') {
-            onCreate({ name: teamName, members: Number(teamMembers) });
+        if (teamName) {
+            onCreate({ name: teamName, members: teamMembers === '' ? undefined : Number(teamMembers) });
         }
     };
 
@@ -97,7 +95,7 @@ const CreateTeamForm = ({ onCreate }: { onCreate: (team: Omit<Team, 'id'>) => vo
                 value={teamMembers}
                 onChange={(e) => setTeamMembers(e.target.value === '' ? '' : Number(e.target.value))}
             />
-            <Button className="w-full" variant="outline" size="sm" onClick={handleCreate} disabled={!teamName || teamMembers === ''}>
+            <Button className="w-full" variant="outline" size="sm" onClick={handleCreate} disabled={!teamName}>
                 Create and select team
             </Button>
         </div>
@@ -114,14 +112,12 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   const [teamPopoverOpen, setTeamPopoverOpen] = useState(false);
   const [teamId, setTeamId] = useState("");
   const [statusValue, setStatusValue] = useState<BreakdownStatus>('Maintenance not started yet');
-  const [updateDetails, setUpdateDetails] = useState('');
   const [newLogText, setNewLogText] = useState('');
   
   useEffect(() => {
     if (breakdownView) {
       setStatusValue(breakdownView.status);
       setTeamId(breakdownView.breakdown.teamId || "");
-      setUpdateDetails('');
       setNewLogText('');
     }
   }, [breakdownView]);
@@ -133,7 +129,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   const handleUpdate = async () => {
     if (!user) return;
     
-    await updateBreakdown(breakdown, statusValue, updateDetails, teamId, newLogText, user.name);
+    await updateBreakdown(breakdown, statusValue, teamId, newLogText, user.name);
 
     toast({
         title: "Breakdown Updated",
@@ -145,7 +141,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   const handleNewLog = async () => {
     if (!user || !newLogText) return;
     
-    await updateBreakdown(breakdown, statusValue, '', teamId, newLogText, user.name);
+    await updateBreakdown(breakdown, statusValue, teamId, newLogText, user.name);
     
     setNewLogText('');
     
@@ -153,8 +149,6 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
         title: "Log Added",
         description: "New activity log has been added.",
     });
-    // We could keep the sheet open here if desired, for now we close it.
-    // onOpenChange(false);
   };
 
   return (
@@ -310,13 +304,6 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                         </Popover>
                     </div>
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="update-details">Update Details</Label>
-                    <div className="relative">
-                        <Textarea id="update-details" placeholder="Provide details about the status update..." className="pr-10" value={updateDetails} onChange={e => setUpdateDetails(e.target.value)} />
-                        <SuggestUpdateButton breakdown={breakdown}/>
-                    </div>
-                </div>
                 <Button onClick={handleUpdate} className="w-full">Save Changes</Button>
             </div>
           </SheetFooter>
@@ -325,3 +312,5 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
     </Sheet>
   );
 }
+
+    

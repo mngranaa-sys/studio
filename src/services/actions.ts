@@ -59,47 +59,41 @@ export const addBreakdownType = async (bt: Omit<BreakdownType, 'id'>): Promise<B
     return { id: docRef.id, ...bt };
 };
 
-export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string, teamId?: string }) => {
-    const { status, reason, initialLog, ...rest } = bd;
+export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, initialLog?: string, teamId?: string }) => {
+    const { status, initialLog, ...rest } = bd;
     
-    return await runTransaction(db, async (transaction) => {
-        const newBreakdown: Omit<Breakdown, 'id'> = {
-            ...rest,
-            reportedAt: serverTimestamp(),
-            statusHistory: [],
-            activityLogs: [],
-        };
+    const newBreakdown: Omit<Breakdown, 'id' | 'statusHistory'> = {
+        ...rest,
+        reportedAt: serverTimestamp(),
+        activityLogs: [],
+    };
 
-        const newStatusUpdate: StatusUpdate = {
-            id: `su-${Date.now()}`,
+    const newStatusUpdate: StatusUpdate = {
+        id: `su-${Date.now()}`,
+        timestamp: new Date(),
+        status: status,
+        updatedBy: bd.reportedBy,
+    };
+    
+    if (initialLog) {
+        const newLog: ActivityLog = {
+            id: `al-${Date.now()}`,
             timestamp: new Date(),
-            status: status,
-            updatedBy: bd.reportedBy,
-            details: reason
+            logText: initialLog,
+            loggedBy: bd.reportedBy,
         };
-        
-        if (initialLog) {
-            const newLog: ActivityLog = {
-                id: `al-${Date.now()}`,
-                timestamp: new Date(),
-                logText: initialLog,
-                loggedBy: bd.reportedBy,
-            };
-            newBreakdown.activityLogs.push(newLog);
-        }
-        
-        // This is a bit of a hack because serverTimestamp cannot be in an array
-        // We create the doc, then immediately update it with the status.
-        const breakdownRef = await addDoc(collection(db, "breakdowns"), newBreakdown);
-        
-        transaction.update(breakdownRef, {
-            statusHistory: arrayUnion(newStatusUpdate)
-        })
+        (newBreakdown.activityLogs as ActivityLog[]).push(newLog);
+    }
+    
+    const breakdownRef = await addDoc(collection(db, "breakdowns"), newBreakdown);
+    
+    await updateDoc(breakdownRef, {
+        statusHistory: arrayUnion(newStatusUpdate)
     });
 };
 
 
-export const updateBreakdown = async (breakdownId: string, newStatus: BreakdownStatus, updateDetails: string, teamId: string, newLogText: string, updatedBy: string) => {
+export const updateBreakdown = async (breakdownId: string, newStatus: BreakdownStatus, teamId: string, newLogText: string, updatedBy: string) => {
     const breakdownRef = doc(db, 'breakdowns', breakdownId);
 
     await runTransaction(db, async (transaction) => {
@@ -121,12 +115,11 @@ export const updateBreakdown = async (breakdownId: string, newStatus: BreakdownS
             hasStatusChanged = latestStatus.status !== newStatus;
         }
 
-        if (hasStatusChanged || updateDetails) {
+        if (hasStatusChanged) {
              const newHistoryEntry: StatusUpdate = {
                 id: `su-${Date.now()}`,
                 timestamp: new Date(),
                 status: newStatus,
-                details: updateDetails,
                 updatedBy: updatedBy,
             };
             updates.statusHistory = arrayUnion(newHistoryEntry);

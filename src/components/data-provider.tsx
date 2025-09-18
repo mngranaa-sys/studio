@@ -33,10 +33,10 @@ interface DataContextType {
     addEquipment: (equipment: Omit<Equipment, 'id'>) => Promise<void>;
     updateEquipment: (equipment: Equipment) => Promise<void>;
     addEquipmentType: (equipmentType: Omit<EquipmentType, 'id'>) => Promise<EquipmentType>;
-    addBreakdown: (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string, teamId?: string }) => Promise<void>;
+    addBreakdown: (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, initialLog?: string, teamId?: string }) => Promise<void>;
     addBreakdownType: (breakdownType: Omit<BreakdownType, 'id'>) => Promise<BreakdownType>;
     addTeam: (team: Omit<Team, 'id'>) => Promise<Team>;
-    updateBreakdown: (breakdown: Breakdown, newStatus: BreakdownStatus, updateDetails: string, teamId: string, newLogText: string, updatedBy: string) => Promise<void>;
+    updateBreakdown: (breakdown: Breakdown, newStatus: BreakdownStatus, teamId: string, newLogText: string, updatedBy: string) => Promise<void>;
     loading: boolean;
 }
 
@@ -97,7 +97,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return await addEquipmentTypeAction(equipmentType);
     };
     
-    const addBreakdown = async (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string, teamId?: string }) => {
+    const addBreakdown = async (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, initialLog?: string, teamId?: string }) => {
        await addBreakdownAction(breakdown);
     }
     
@@ -109,8 +109,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return await addTeamAction(team);
     };
 
-    const updateBreakdown = async (breakdown: Breakdown, newStatus: BreakdownStatus, updateDetails: string, teamId: string, newLogText: string, updatedBy: string) => {
-        await updateBreakdownAction(breakdown.id, newStatus, updateDetails, teamId, newLogText, updatedBy);
+    const updateBreakdown = async (breakdown: Breakdown, newStatus: BreakdownStatus, teamId: string, newLogText: string, updatedBy: string) => {
+        await updateBreakdownAction(breakdown.id, newStatus, teamId, newLogText, updatedBy);
     };
 
 

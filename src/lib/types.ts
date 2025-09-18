@@ -28,7 +28,6 @@ export type StatusUpdate = {
   id: string;
   timestamp: Date | Timestamp;
   status: BreakdownStatus;
-  details?: string;
   updatedBy: string; // userName
 };
 
@@ -75,3 +74,5 @@ export type BreakdownView = {
   duration: string;
   breakdown: Breakdown;
 };
+
+    
