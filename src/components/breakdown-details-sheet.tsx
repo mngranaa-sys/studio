@@ -74,7 +74,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   
   const userRole = user?.role;
   const [teamPopoverOpen, setTeamPopoverOpen] = useState(false);
-  const [teamValue, setTeamValue] = useState("");
+  const [teamId, setTeamId] = useState("");
   const [statusValue, setStatusValue] = useState<BreakdownStatus>('Maintenance not started yet');
   const [updateDetails, setUpdateDetails] = useState('');
   const [newLogText, setNewLogText] = useState('');
@@ -82,7 +82,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   useEffect(() => {
     if (breakdownView) {
       setStatusValue(breakdownView.status);
-      setTeamValue(breakdownView.breakdown.teamId || "");
+      setTeamId(breakdownView.breakdown.teamId || "");
       setUpdateDetails('');
       setNewLogText('');
     }
@@ -95,7 +95,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   const handleUpdate = async () => {
     if (!user) return;
     
-    await updateBreakdown(breakdown, statusValue, updateDetails, teamValue, newLogText, user.name);
+    await updateBreakdown(breakdown, statusValue, updateDetails, teamId, newLogText, user.name);
 
     toast({
         title: "Breakdown Updated",
@@ -107,7 +107,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   const handleNewLog = async () => {
     if (!user || !newLogText) return;
     
-    await updateBreakdown(breakdown, statusValue, '', teamValue, newLogText, user.name);
+    await updateBreakdown(breakdown, statusValue, '', teamId, newLogText, user.name);
     
     setNewLogText('');
     
@@ -221,8 +221,8 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                                 aria-expanded={teamPopoverOpen}
                                 className="w-full justify-between"
                                 >
-                                {teamValue
-                                    ? teams.find((team) => team.id === teamValue)?.name
+                                {teamId
+                                    ? teams.find((team) => team.id === teamId)?.name
                                     : "Select team..."}
                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                 </Button>
@@ -235,7 +235,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                                             <Button className="w-full" variant="outline" size="sm" onClick={async () => {
                                                 const newTeamName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
                                                 const newTeam = await addTeam({ name: newTeamName });
-                                                setTeamValue(newTeam.id);
+                                                setTeamId(newTeam.id);
                                                 setTeamPopoverOpen(false);
                                             }}>
                                                 Create and select "{ (document.querySelector(`[cmdk-input]`) as HTMLInputElement)?.value }"
@@ -245,17 +245,16 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                                         {teams.map((team) => (
                                             <CommandItem
                                             key={team.id}
-                                            value={team.name}
+                                            value={team.id}
                                             onSelect={(currentValue) => {
-                                                const selectedTeam = teams.find(t => t.name.toLowerCase() === currentValue);
-                                                setTeamValue(selectedTeam ? selectedTeam.id : "");
+                                                setTeamId(currentValue === teamId ? "" : currentValue);
                                                 setTeamPopoverOpen(false);
                                             }}
                                             >
                                             <Check
                                                 className={cn(
                                                 "mr-2 h-4 w-4",
-                                                teamValue === team.id ? "opacity-100" : "opacity-0"
+                                                teamId === team.id ? "opacity-100" : "opacity-0"
                                                 )}
                                             />
                                             {team.name}
