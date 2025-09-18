@@ -20,11 +20,16 @@ export function getBreakdownStatus(breakdown: Breakdown): BreakdownStatus {
 
 export function getBreakdownDuration(breakdown: Breakdown): string {
     const status = getBreakdownStatus(breakdown);
+    const reportedAtDate = new Date(breakdown.reportedAt as any);
+
     if (status === 'Ready to operate') {
         const readyUpdate = breakdown.statusHistory.find(s => s.status === 'Ready to operate');
         if (readyUpdate) {
-            return formatDistance(new Date(breakdown.reportedAt as any), new Date(readyUpdate.timestamp as any));
+            const readyDate = new Date(readyUpdate.timestamp as any);
+            return formatDistance(readyDate, reportedAtDate);
         }
     }
-    return formatDistanceToNow(new Date(breakdown.reportedAt as any), { addSuffix: true });
+    // For all active breakdowns, show the time elapsed since it was reported.
+    return formatDistanceToNow(reportedAtDate, { addSuffix: true });
 }
+
