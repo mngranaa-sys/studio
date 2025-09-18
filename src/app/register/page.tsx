@@ -21,7 +21,7 @@ import { useAuth } from '@/components/auth-provider';
 
 
 export default function RegisterPage() {
-  const { register, users } = useAuth();
+  const { register } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState('');
@@ -37,30 +37,31 @@ export default function RegisterPage() {
       });
       return;
     }
-
-    const existingUser = users.find((u) => u.email === email);
-    if (existingUser) {
-      toast({
-        variant: 'destructive',
-        title: 'Registration Failed',
-        description: 'An account with this email already exists.',
-      });
-      return;
+    
+    // The password check is just for the prototype
+    if (password !== 'password') {
+        toast({
+            variant: 'destructive',
+            title: 'Registration Failed',
+            description: 'The password must be "password" for this prototype.',
+        });
+        return;
     }
 
-    const newUser = await register(name, email);
+
+    const result = await register(name, email);
     
-    if (newUser) {
+    if (result.success && result.user) {
       toast({
         title: 'Registration Successful',
-        description: 'You can now log in with your credentials. Your default password is "password".',
+        description: 'You can now log in with your credentials.',
       });
       router.push('/login');
     } else {
         toast({
             variant: 'destructive',
             title: 'Registration Failed',
-            description: 'Something went wrong. Please try again.',
+            description: result.error || 'Something went wrong. Please try again.',
         });
     }
   };

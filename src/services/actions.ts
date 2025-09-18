@@ -22,7 +22,10 @@ import {
     serverTimestamp,
     runTransaction,
     arrayUnion,
-    Timestamp
+    Timestamp,
+    query,
+    where,
+    getDocs
 } from 'firebase/firestore';
 
 const isTimestamp = (value: any): value is Timestamp => {
@@ -122,18 +125,25 @@ export const updateBreakdown = async (breakdownId: string, newStatus: BreakdownS
     });
 };
 
-export const registerUser = async (name: string, email: string, role: UserRole = 'User'): Promise<User | null> => {
+export const registerUser = async (name: string, email: string, role: UserRole = 'User'): Promise<{ success: boolean; user: User | null; error?: string }> => {
     try {
+        // This check runs on the server and has elevated privileges
+        const q = query(collection(db, "users"), where("email", "==", email));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            return { success: false, user: null, error: 'An account with this email already exists.' };
+        }
+
         const newUser: Omit<User, 'id'> = {
             name,
             email,
             role,
         };
         const docRef = await addDoc(collection(db, "users"), newUser);
-        return { id: docRef.id, ...newUser };
+        return { success: true, user: { id: docRef.id, ...newUser }};
     } catch (error) {
         console.error("Error registering user:", error);
-        return null;
+        return { success: false, user: null, error: 'An unexpected error occurred during registration.'};
     }
 }
 

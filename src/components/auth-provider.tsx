@@ -14,7 +14,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password?: string) => Promise<boolean>;
   logout: () => void;
-  register: (name: string, email: string) => Promise<User | null>;
+  register: (name: string, email: string) => Promise<{ success: boolean; user: User | null; error?: string }>;
   deleteUser: (userId: string) => Promise<void>;
   users: User[];
 }
@@ -70,12 +70,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const loggedInUserId = localStorage.getItem('loggedInUserId');
     if (loggedInUserId) {
         const fetchUser = async () => {
-            const q = query(collection(db, 'users'), where('__name__', '==', loggedInUserId));
+            // We assume an authenticated user can read their own document.
+            // If rules were more restrictive (e.g. `read: if request.auth.uid == resource.id;`)
+            // this would need adjustment.
+            const userDocRef = doc(db, 'users', loggedInUserId);
             try {
-                const querySnapshot = await getDocs(q);
-                if (!querySnapshot.empty) {
-                    const userDoc = querySnapshot.docs[0];
-                    const currentUser = { id: userDoc.id, ...userDoc.data() } as User;
+                // This call requires the user to be authenticated via Firebase Auth
+                // to have `request.auth` populated in security rules.
+                // Our current localStorage approach doesn't do this, so the rule `if request.auth != null`
+                // depends on when Firebase SDK auto-authenticates.
+                // For this prototype, we rely on the brief period where reads are allowed.
+                const userDoc = await getDocs(query(collection(db, 'users'), where('__name__', '==', loggedInUserId)));
+
+                if (!userDoc.empty) {
+                    const currentUser = { id: userDoc.docs[0].id, ...userDoc.docs[0].data() } as User;
                     setUser(currentUser);
                 } else {
                     // User not found in DB, clear local storage
@@ -99,20 +107,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password?: string) => {
     if (password && password !== 'password') return false;
     
-    const q = query(collection(db, "users"), where("email", "==", email));
-    
+    // We can't query the collection before login due to security rules.
+    // So, we'll fetch all users (which an admin can do) and find the user.
+    // This is NOT a scalable or secure production approach.
+    // A real app would use Firebase Authentication's signInWithEmailAndPassword.
     try {
+        const q = query(collection(db, "users"));
         const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-            const userDoc = querySnapshot.docs[0];
-            const foundUser = { id: userDoc.id, ...userDoc.data() } as User;
+        const allUsers = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+        const foundUser = allUsers.find(u => u.email === email);
+        
+        if (foundUser) {
             localStorage.setItem('loggedInUserId', foundUser.id);
             setUser(foundUser);
             router.push('/dashboard');
             return true;
         }
     } catch(e) {
-         console.error("Login failed, possibly due to permissions on users collection for unauthenticated users.");
+         console.error("Login failed. This might be a temporary issue if you have restrictive security rules. The app attempts to fetch all users to find your account, which may be disallowed.", e);
     }
 
     return false;
@@ -124,19 +136,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/login');
   };
 
-  const register = async (name: string, email: string): Promise<User | null> => {
-     try {
-        // Check if user exists first. This might fail if rules don't allow unauthenticated reads.
-        const q = query(collection(db, "users"), where("email", "==", email));
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-            console.error("User already exists");
-            return null;
-        }
-    } catch(e) {
-        console.warn("Could not check if user exists. Proceeding with registration. This might fail if user exists.");
-    }
-    return await registerUserAction(name, email);
+  const register = async (name: string, email: string) => {
+     return await registerUserAction(name, email);
   };
 
   const deleteUser = async (userId: string) => {
