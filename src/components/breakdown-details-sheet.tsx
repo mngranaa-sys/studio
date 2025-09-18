@@ -23,7 +23,8 @@ import {
   PlayCircle,
   ChevronsUpDown,
   Check,
-  Users
+  Users,
+  Sparkles,
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { Separator } from './ui/separator';
@@ -40,6 +41,7 @@ import { useAuth } from './auth-provider';
 import { useData } from './data-provider';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
+import { suggestInformativeStatusUpdate } from '@/ai/flows/suggest-informative-status-update';
 
 interface BreakdownDetailsSheetProps {
   breakdownView: BreakdownView | null;

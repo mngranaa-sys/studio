@@ -95,7 +95,7 @@ export default function ReportBreakdownPage() {
       breakdownTypeId: bdTypeId,
       reportedBy: user.name,
       status: status,
-      initialLog: status === 'Maintenance started' ? activityLog : undefined,
+      initialLog: activityLog || undefined,
       teamId: teamId || undefined,
     });
     
@@ -277,6 +277,14 @@ export default function ReportBreakdownPage() {
                         </SelectContent>
                     </Select>
                 </div>
+                {status === 'Maintenance not started yet' && (
+                    <div className="grid grid-cols-4 items-start gap-4">
+                        <Label htmlFor="activity-log" className="text-right pt-2">
+                        Reason
+                        </Label>
+                        <Textarea id="activity-log" placeholder="Reason for not starting..." className="col-span-3" value={activityLog} onChange={e => setActivityLog(e.target.value)} />
+                    </div>
+                )}
                 {status === 'Maintenance started' && (
                     <div className="grid grid-cols-4 items-start gap-4">
                         <Label htmlFor="activity-log" className="text-right pt-2">
