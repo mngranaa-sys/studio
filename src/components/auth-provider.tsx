@@ -70,29 +70,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const loggedInUserId = localStorage.getItem('loggedInUserId');
     if (loggedInUserId) {
         const fetchUser = async () => {
-            // We assume an authenticated user can read their own document.
-            // If rules were more restrictive (e.g. `read: if request.auth.uid == resource.id;`)
-            // this would need adjustment.
             const userDocRef = doc(db, 'users', loggedInUserId);
             try {
-                // This call requires the user to be authenticated via Firebase Auth
-                // to have `request.auth` populated in security rules.
-                // Our current localStorage approach doesn't do this, so the rule `if request.auth != null`
-                // depends on when Firebase SDK auto-authenticates.
-                // For this prototype, we rely on the brief period where reads are allowed.
-                const userDoc = await getDocs(query(collection(db, 'users'), where('__name__', '==', loggedInUserId)));
+                const userDocSnapshot = await getDocs(query(collection(db, 'users'), where('__name__', '==', loggedInUserId)));
 
-                if (!userDoc.empty) {
-                    const currentUser = { id: userDoc.docs[0].id, ...userDoc.docs[0].data() } as User;
+                if (!userDocSnapshot.empty) {
+                    const currentUser = { id: userDocSnapshot.docs[0].id, ...userDocSnapshot.docs[0].data() } as User;
                     setUser(currentUser);
                 } else {
-                    // User not found in DB, clear local storage
                     localStorage.removeItem('loggedInUserId');
+                    setUser(null);
                 }
             } catch (e) {
                 console.error("Failed to fetch logged in user:", e);
-                // Likely a permissions issue, log them out.
                 localStorage.removeItem('loggedInUserId');
+                setUser(null);
             } finally {
                 setIsLoading(false);
             }
@@ -107,17 +99,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password?: string) => {
     if (password && password !== 'password') return false;
     
-    // We can't query the collection before login due to security rules.
-    // So, we'll fetch all users (which an admin can do) and find the user.
-    // This is NOT a scalable or secure production approach.
-    // A real app would use Firebase Authentication's signInWithEmailAndPassword.
     try {
-        const q = query(collection(db, "users"));
+        const q = query(collection(db, "users"), where("email", "==", email));
         const querySnapshot = await getDocs(q);
-        const allUsers = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
-        const foundUser = allUsers.find(u => u.email === email);
         
-        if (foundUser) {
+        if (!querySnapshot.empty) {
+            const foundUser = { id: querySnapshot.docs[0].id, ...querySnapshot.docs[0].data() } as User;
             localStorage.setItem('loggedInUserId', foundUser.id);
             setUser(foundUser);
             router.push('/dashboard');

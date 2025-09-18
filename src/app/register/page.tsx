@@ -51,7 +51,7 @@ export default function RegisterPage() {
 
     const result = await register(name, email);
     
-    if (result.success && result.user) {
+    if (result.success) {
       toast({
         title: 'Registration Successful',
         description: 'You can now log in with your credentials.',

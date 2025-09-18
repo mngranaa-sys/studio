@@ -34,7 +34,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: 'Invalid email or password.',
+        description: 'Invalid email or password. Please check your Firestore security rules if this persists.',
       });
     }
   };
