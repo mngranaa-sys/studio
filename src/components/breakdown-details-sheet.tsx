@@ -42,6 +42,7 @@ import { useData } from './data-provider';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { suggestInformativeStatusUpdate } from '@/ai/flows/suggest-informative-status-update';
+import { updateTeamMembers } from '@/services/actions';
 
 interface BreakdownDetailsSheetProps {
   breakdownView: BreakdownView | null;
@@ -115,14 +116,22 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   const [teamId, setTeamId] = useState("");
   const [statusValue, setStatusValue] = useState<BreakdownStatus>('Maintenance not started yet');
   const [newLogText, setNewLogText] = useState('');
+  const [teamMembers, setTeamMembers] = useState<number | ''>('');
   
   useEffect(() => {
     if (breakdownView) {
       setStatusValue(breakdownView.status);
       setTeamId(breakdownView.breakdown.teamId || "");
+      const selectedTeam = teams.find(t => t.id === breakdownView.breakdown.teamId);
+      setTeamMembers(selectedTeam?.members || '');
       setNewLogText('');
     }
-  }, [breakdownView]);
+  }, [breakdownView, teams]);
+  
+  useEffect(() => {
+      const selectedTeam = teams.find(t => t.id === teamId);
+      setTeamMembers(selectedTeam?.members || '');
+  }, [teamId, teams]);
 
   if (!breakdownView) return null;
 
@@ -131,6 +140,15 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   const handleUpdate = async () => {
     if (!user) return;
     
+    if (teamId) {
+        const selectedTeam = teams.find(t => t.id === teamId);
+        const currentMembers = selectedTeam?.members || 0;
+        const newMembers = teamMembers === '' ? 0 : Number(teamMembers);
+        if (currentMembers !== newMembers) {
+            await updateTeamMembers(teamId, newMembers);
+        }
+    }
+
     await updateBreakdown(breakdown, statusValue, teamId, newLogText, user.name);
 
     toast({
@@ -305,6 +323,18 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                         </Popover>
                     </div>
                 </div>
+                 {teamId && (
+                    <div className="space-y-2">
+                        <Label htmlFor="team-size">Team Size</Label>
+                        <Input
+                            id="team-size"
+                            type="number"
+                            placeholder="Number of members..."
+                            value={teamMembers}
+                            onChange={(e) => setTeamMembers(e.target.value === '' ? '' : Number(e.target.value))}
+                        />
+                    </div>
+                )}
                 <Button onClick={handleUpdate} className="w-full">Save Changes</Button>
             </div>
           </SheetFooter>
@@ -313,5 +343,3 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
     </Sheet>
   );
 }
-
-    
