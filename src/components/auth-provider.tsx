@@ -3,9 +3,9 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { User } from '@/lib/types';
+import { User, UserRole } from '@/lib/types';
 import { initialUsers } from '@/lib/data';
-import { onSnapshot, collection, query, where, getDocs, doc, deleteDoc } from 'firebase/firestore';
+import { onSnapshot, collection, query, where, getDocs, doc, deleteDoc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { registerUser as registerUserAction } from '@/services/actions';
 
@@ -72,12 +72,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const fetchUser = async () => {
             const userDocRef = doc(db, 'users', loggedInUserId);
             try {
-                const userDocSnapshot = await getDocs(query(collection(db, 'users'), where('__name__', '==', loggedInUserId)));
+                const userDocSnapshot = await getDoc(userDocRef);
 
-                if (!userDocSnapshot.empty) {
-                    const currentUser = { id: userDocSnapshot.docs[0].id, ...userDocSnapshot.docs[0].data() } as User;
+                if (userDocSnapshot.exists()) {
+                    const currentUser = { id: userDocSnapshot.id, ...userDocSnapshot.data() } as User;
                     setUser(currentUser);
                 } else {
+                    // User not found in DB, clear local storage
                     localStorage.removeItem('loggedInUserId');
                     setUser(null);
                 }
