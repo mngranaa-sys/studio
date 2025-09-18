@@ -3,8 +3,8 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { User, UserRole } from '@/lib/types';
-import { onSnapshot, collection, query, where, getDocs, doc, deleteDoc, getDoc } from 'firebase/firestore';
+import { User } from '@/lib/types';
+import { onSnapshot, collection, query, doc, deleteDoc, getDoc, getDocs, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { registerUser as registerUserAction } from '@/services/actions';
 import { initialUsers } from '@/lib/data';
@@ -12,9 +12,7 @@ import { initialUsers } from '@/lib/data';
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  login: (email: string, password?: string) => Promise<boolean>;
   logout: () => void;
-  register: (name: string, email: string) => Promise<{ success: boolean; user: User | null; error?: string }>;
   deleteUser: (userId: string) => Promise<void>;
   users: User[];
 }
@@ -58,14 +56,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     }, (error) => {
         console.error("Error fetching users collection:", error);
-        // This might happen due to security rules. We'll clear the users list.
         setUsers([]);
     });
 
     return () => unsubscribe();
   }, [user]);
 
-  // Effect for checking logged in state from local storage
+  // Effect for checking logged in state from local storage and auto-logging in
   useEffect(() => {
     const loggedInUserId = localStorage.getItem('loggedInUserId');
     if (loggedInUserId) {
@@ -78,30 +75,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                     const currentUser = { id: userDocSnapshot.id, ...userDocSnapshot.data() } as User;
                     setUser(currentUser);
                 } else {
-                    // User not found in DB, clear local storage
                     localStorage.removeItem('loggedInUserId');
-                    setUser(null);
+                    await autoLoginAdmin();
                 }
             } catch (e) {
                 console.error("Failed to fetch logged in user:", e);
                 localStorage.removeItem('loggedInUserId');
-                setUser(null);
+                await autoLoginAdmin();
             } finally {
                 setIsLoading(false);
             }
         }
         fetchUser();
     } else {
-        setIsLoading(false);
+        autoLoginAdmin().finally(() => setIsLoading(false));
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-
-  const login = async (email: string, password?: string) => {
-    if (password && password !== 'password') return false;
-    
+  const autoLoginAdmin = async () => {
     try {
-        const q = query(collection(db, "users"), where("email", "==", email));
+        const adminEmail = 'admin@washery.watch';
+        const q = query(collection(db, "users"), where("email", "==", adminEmail));
         const querySnapshot = await getDocs(q);
         
         if (!querySnapshot.empty) {
@@ -109,22 +104,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             localStorage.setItem('loggedInUserId', foundUser.id);
             setUser(foundUser);
             return true;
+        } else {
+          // If admin doesn't exist, create it.
+          const adminData = initialUsers['1'];
+          const result = await registerUserAction(adminData.name, adminData.email, adminData.role);
+          if (result.success && result.user) {
+            localStorage.setItem('loggedInUserId', result.user.id);
+            setUser(result.user);
+            return true;
+          }
         }
     } catch(e) {
-         console.error("Login failed. This might be a temporary issue if you have restrictive security rules. The app attempts to fetch all users to find your account, which may be disallowed.", e);
+         console.error("Auto-login failed:", e);
     }
-
     return false;
-  };
+  }
 
   const logout = () => {
     localStorage.removeItem('loggedInUserId');
     setUser(null);
-    router.push('/login');
-  };
-
-  const register = async (name: string, email: string) => {
-     return await registerUserAction(name, email);
+    router.push('/');
   };
 
   const deleteUser = async (userId: string) => {
@@ -134,10 +133,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = {
     user,
     isLoading,
-    login,
     logout,
     users,
-    register,
     deleteUser
   };
 

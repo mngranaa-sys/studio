@@ -30,7 +30,7 @@ export default function AppPagesLayout({
 
   useEffect(() => {
     if (!isLoading && !user) {
-      router.push('/login');
+      router.push('/dashboard');
     }
   }, [user, isLoading, router]);
 
