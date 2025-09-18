@@ -115,13 +115,14 @@ export const updateBreakdown = async (breakdownId: string, newStatus: BreakdownS
         }
 
         if (hasStatusChanged || updateDetails) {
-             const newHistoryEntry: Omit<StatusUpdate, 'id'|'timestamp'> & { timestamp: any } = {
-                timestamp: serverTimestamp(),
+             const newHistoryEntry: StatusUpdate = {
+                id: `su-${Date.now()}`,
+                timestamp: new Date(),
                 status: newStatus,
                 details: updateDetails,
                 updatedBy: updatedBy,
             };
-            updates.statusHistory = arrayUnion({ id: `su-${Date.now()}`, ...newHistoryEntry });
+            updates.statusHistory = arrayUnion(newHistoryEntry);
         }
         
         if (teamId && currentData.teamId !== teamId) {
@@ -129,12 +130,13 @@ export const updateBreakdown = async (breakdownId: string, newStatus: BreakdownS
         }
 
         if (newLogText) {
-            const newLogEntry: Omit<ActivityLog, 'id'|'timestamp'> & { timestamp: any } = {
-                timestamp: serverTimestamp(),
+            const newLogEntry: ActivityLog = {
+                id: `al-${Date.now()}`,
+                timestamp: new Date(),
                 logText: newLogText,
                 loggedBy: updatedBy,
             };
-            updates.activityLogs = arrayUnion({ id: `al-${Date.now()}`, ...newLogEntry });
+            updates.activityLogs = arrayUnion(newLogEntry);
         }
 
         if (Object.keys(updates).length > 0) {
