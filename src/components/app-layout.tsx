@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -67,7 +68,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   if (item.adminOnly && userRole !== 'Admin') return null;
                   return (
                     <SidebarMenuItem key={item.href}>
-                      <Link href={item.href} legacyBehavior passHref>
+                      <Link href={item.href}>
                         <SidebarMenuButton 
                           isActive={pathname.startsWith(item.href)}
                           tooltip={item.label}
