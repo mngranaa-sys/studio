@@ -43,6 +43,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: '/dashboard', label: 'Equipment Status', icon: LayoutDashboard },
     { href: '/equipment', label: 'Equipment', icon: Wrench },
+    { href: '/manpower-report', label: 'Manpower Report', icon: Users },
     { href: '/report-breakdown', label: 'Report Breakdown', icon: FileText },
     { href: '/settings', label: 'User Management', icon: Users, adminOnly: true },
   ];
