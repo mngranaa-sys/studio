@@ -38,7 +38,7 @@ export default function ReportBreakdownPage() {
     setBdTypeId('');
   }
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!equipmentId || !details || !bdTypeId || !user) {
        toast({
         variant: "destructive",
@@ -48,7 +48,7 @@ export default function ReportBreakdownPage() {
       return;
     }
 
-    addBreakdown({
+    await addBreakdown({
       equipmentId,
       breakdownDetails: details,
       breakdownTypeId: bdTypeId,
@@ -115,9 +115,9 @@ export default function ReportBreakdownPage() {
                                 <CommandInput placeholder="Search type or create new..." />
                                 <CommandList>
                                     <CommandEmpty>
-                                        <Button className="w-full" variant="outline" size="sm" onClick={() => {
+                                        <Button className="w-full" variant="outline" size="sm" onClick={async () => {
                                             const newTypeName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
-                                            const newType = addBreakdownType({ name: newTypeName });
+                                            const newType = await addBreakdownType({ name: newTypeName });
                                             setBdTypeId(newType.id);
                                             setBdTypePopoverOpen(false);
                                         }}>
