@@ -9,7 +9,7 @@ import {
   SheetDescription,
   SheetFooter,
 } from '@/components/ui/sheet';
-import { BreakdownStatus, BreakdownView } from '@/lib/types';
+import { BreakdownStatus, BreakdownView, Team } from '@/lib/types';
 import { useApp } from './app-layout';
 import { Badge } from './ui/badge';
 import {
@@ -23,7 +23,8 @@ import {
   PauseCircle,
   PlayCircle,
   ChevronsUpDown,
-  Check
+  Check,
+  Users
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { Separator } from './ui/separator';
@@ -40,6 +41,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from './auth-provider';
 import { useData } from './data-provider';
 import { useToast } from '@/hooks/use-toast';
+import { Input } from './ui/input';
 
 interface BreakdownDetailsSheetProps {
   breakdownView: BreakdownView | null;
@@ -66,6 +68,42 @@ const StatusIcon: React.FC<{ status: BreakdownStatus; className?: string }> = ({
     default: return null;
   }
 };
+
+const CreateTeamForm = ({ onCreate }: { onCreate: (team: Omit<Team, 'id'>) => void }) => {
+    const [teamName, setTeamName] = useState('');
+    const [teamMembers, setTeamMembers] = useState<number | ''>('');
+
+    const handleCreate = () => {
+        if (teamName && teamMembers !== '') {
+            onCreate({ name: teamName, members: Number(teamMembers) });
+        }
+    };
+
+    const newTeamName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement)?.value;
+    useEffect(() => {
+        setTeamName(newTeamName);
+    }, [newTeamName])
+
+    return (
+        <div className="p-2 space-y-2">
+            <Input
+                placeholder="New team name..."
+                value={teamName}
+                onChange={(e) => setTeamName(e.target.value)}
+            />
+            <Input
+                type="number"
+                placeholder="Number of members..."
+                value={teamMembers}
+                onChange={(e) => setTeamMembers(e.target.value === '' ? '' : Number(e.target.value))}
+            />
+            <Button className="w-full" variant="outline" size="sm" onClick={handleCreate} disabled={!teamName || teamMembers === ''}>
+                Create and select team
+            </Button>
+        </div>
+    );
+};
+
 
 export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: BreakdownDetailsSheetProps) {
   const { user } = useAuth();
@@ -129,7 +167,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
               <Wrench className="w-4 h-4" /> {breakdownView.equipmentType}
             </span>
             <span className="flex items-center gap-2">
-              <Clock className="w-4 h-4" /> Reported {formatDistanceToNow(breakdown.reportedAt, { addSuffix: true })}
+              <Clock className="w-4 h-4" /> Reported {formatDistanceToNow(new Date(breakdown.reportedAt as any), { addSuffix: true })}
             </span>
           </SheetDescription>
         </SheetHeader>
@@ -163,7 +201,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                       <p className="font-medium text-sm">
                         {statusUpdate.status}
                         <span className="text-xs text-muted-foreground ml-2">
-                          ({formatDistanceToNow(statusUpdate.timestamp as Date, { addSuffix: true })})
+                          ({formatDistanceToNow(new Date(statusUpdate.timestamp as any), { addSuffix: true })})
                         </span>
                       </p>
                       <p className="text-xs text-muted-foreground">by {statusUpdate.updatedBy}</p>
@@ -184,7 +222,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                     {breakdown.activityLogs.length > 0 ? [...breakdown.activityLogs].reverse().map(log => (
                         <div key={log.id}>
                             <p className="text-sm bg-card p-2 rounded-md border">{log.logText}</p>
-                            <p className="text-xs text-muted-foreground mt-1 text-right">{log.loggedBy} - {format(log.timestamp as Date, "dd MMM, hh:mm a")}</p>
+                            <p className="text-xs text-muted-foreground mt-1 text-right">{log.loggedBy} - {format(new Date(log.timestamp as any), "dd MMM, hh:mm a")}</p>
                         </div>
                     )) : <p className="text-sm text-muted-foreground text-center py-4">No activity logs yet.</p>}
                 </div>
@@ -232,14 +270,11 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                                     <CommandInput placeholder="Search team or create new..." />
                                     <CommandList>
                                         <CommandEmpty>
-                                            <Button className="w-full" variant="outline" size="sm" onClick={async () => {
-                                                const newTeamName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
-                                                const newTeam = await addTeam({ name: newTeamName });
+                                           <CreateTeamForm onCreate={async (teamData) => {
+                                                const newTeam = await addTeam(teamData);
                                                 setTeamId(newTeam.id);
                                                 setTeamPopoverOpen(false);
-                                            }}>
-                                                Create and select "{ (document.querySelector(`[cmdk-input]`) as HTMLInputElement)?.value }"
-                                            </Button>
+                                           }} />
                                         </CommandEmpty>
                                         <CommandGroup>
                                         {teams.map((team) => (
@@ -251,13 +286,21 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                                                 setTeamPopoverOpen(false);
                                             }}
                                             >
-                                            <Check
-                                                className={cn(
-                                                "mr-2 h-4 w-4",
-                                                teamId === team.id ? "opacity-100" : "opacity-0"
-                                                )}
-                                            />
-                                            {team.name}
+                                                <Check
+                                                    className={cn(
+                                                    "mr-2 h-4 w-4",
+                                                    teamId === team.id ? "opacity-100" : "opacity-0"
+                                                    )}
+                                                />
+                                                <div className="flex justify-between w-full items-center">
+                                                  <span>{team.name}</span>
+                                                  {team.members && (
+                                                    <div className="flex items-center text-xs text-muted-foreground">
+                                                      <Users className="w-3 h-3 mr-1" />
+                                                      {team.members}
+                                                    </div>
+                                                  )}
+                                                </div>
                                             </CommandItem>
                                         ))}
                                         </CommandGroup>

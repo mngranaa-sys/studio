@@ -62,33 +62,40 @@ export const addBreakdownType = async (bt: Omit<BreakdownType, 'id'>): Promise<B
 export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string }) => {
     const { status, reason, initialLog, ...rest } = bd;
     
-    const newBreakdown: Omit<Breakdown, 'id'> = {
-        ...rest,
-        reportedAt: serverTimestamp(),
-        statusHistory: [],
-        activityLogs: [],
-    };
-
-    const newStatusUpdate: StatusUpdate = {
-        id: `su-${Date.now()}`,
-        timestamp: new Date(), // Use client-side timestamp here
-        status: status,
-        updatedBy: bd.reportedBy,
-        details: reason
-    };
-    newBreakdown.statusHistory.push(newStatusUpdate);
-
-    if (initialLog) {
-        const newLog: ActivityLog = {
-            id: `al-${Date.now()}`,
-            timestamp: new Date(), // And here
-            logText: initialLog,
-            loggedBy: bd.reportedBy,
+    return await runTransaction(db, async (transaction) => {
+        const newBreakdown: Omit<Breakdown, 'id'> = {
+            ...rest,
+            reportedAt: serverTimestamp(),
+            statusHistory: [],
+            activityLogs: [],
         };
-        newBreakdown.activityLogs.push(newLog);
-    }
-    
-    await addDoc(collection(db, "breakdowns"), newBreakdown);
+
+        const newStatusUpdate: StatusUpdate = {
+            id: `su-${Date.now()}`,
+            timestamp: new Date(),
+            status: status,
+            updatedBy: bd.reportedBy,
+            details: reason
+        };
+        
+        if (initialLog) {
+            const newLog: ActivityLog = {
+                id: `al-${Date.now()}`,
+                timestamp: new Date(),
+                logText: initialLog,
+                loggedBy: bd.reportedBy,
+            };
+            newBreakdown.activityLogs.push(newLog);
+        }
+        
+        // This is a bit of a hack because serverTimestamp cannot be in an array
+        // We create the doc, then immediately update it with the status.
+        const breakdownRef = await addDoc(collection(db, "breakdowns"), newBreakdown);
+        
+        transaction.update(breakdownRef, {
+            statusHistory: arrayUnion(newStatusUpdate)
+        })
+    });
 };
 
 
@@ -151,7 +158,8 @@ export const registerUser = async (name: string, email: string, role: UserRole =
         const q = query(collection(db, "users"), where("email", "==", email));
         const querySnapshot = await getDocs(q);
         if (!querySnapshot.empty) {
-            return { success: false, user: null, error: 'An account with this email already exists.' };
+            const existingUser = { id: querySnapshot.docs[0].id, ...querySnapshot.docs[0].data() } as User;
+            return { success: true, user: existingUser };
         }
 
         const newUser: Omit<User, 'id'> = {

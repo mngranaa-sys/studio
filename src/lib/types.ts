@@ -42,6 +42,7 @@ export type ActivityLog = {
 export type Team = {
   id: string;
   name: string;
+  members?: number;
 };
 
 export type BreakdownType = {

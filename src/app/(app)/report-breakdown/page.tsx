@@ -16,6 +16,7 @@ import { useData } from "@/components/data-provider";
 import { useApp } from "@/components/app-layout";
 import { BreakdownStatus } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
 
 
 export default function ReportBreakdownPage() {
@@ -123,6 +124,7 @@ export default function ReportBreakdownPage() {
                                     <CommandEmpty>
                                         <Button className="w-full" variant="outline" size="sm" onClick={async () => {
                                             const newTypeName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
+                                            if (!newTypeName) return;
                                             const newType = await addBreakdownType({ name: newTypeName });
                                             setBdTypeId(newType.id);
                                             setBdTypePopoverOpen(false);
