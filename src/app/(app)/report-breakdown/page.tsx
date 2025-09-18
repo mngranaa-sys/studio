@@ -64,7 +64,6 @@ export default function ReportBreakdownPage() {
   const [details, setDetails] = useState("");
   const [status, setStatus] = useState<BreakdownStatus>("Maintenance not started yet");
   const [bdTypeId, setBdTypeId] = useState("");
-  const [reason, setReason] = useState("");
   const [activityLog, setActivityLog] = useState("");
   const [teamId, setTeamId] = useState("");
   
@@ -76,7 +75,6 @@ export default function ReportBreakdownPage() {
     setDetails('');
     setStatus('Maintenance not started yet');
     setBdTypeId('');
-    setReason('');
     setActivityLog('');
     setTeamId('');
   }
@@ -97,7 +95,6 @@ export default function ReportBreakdownPage() {
       breakdownTypeId: bdTypeId,
       reportedBy: user.name,
       status: status,
-      reason: status === 'Maintenance not started yet' ? reason : undefined,
       initialLog: status === 'Maintenance started' ? activityLog : undefined,
       teamId: teamId || undefined,
     });
@@ -280,14 +277,6 @@ export default function ReportBreakdownPage() {
                         </SelectContent>
                     </Select>
                 </div>
-                {status === 'Maintenance not started yet' && (
-                    <div className="grid grid-cols-4 items-start gap-4">
-                        <Label htmlFor="reason" className="text-right pt-2">
-                        Reason
-                        </Label>
-                        <Textarea id="reason" placeholder="Reason for not starting..." className="col-span-3" value={reason} onChange={e => setReason(e.target.value)} />
-                    </div>
-                )}
                 {status === 'Maintenance started' && (
                     <div className="grid grid-cols-4 items-start gap-4">
                         <Label htmlFor="activity-log" className="text-right pt-2">

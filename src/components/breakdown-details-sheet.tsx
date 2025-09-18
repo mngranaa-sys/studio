@@ -199,7 +199,6 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
                         </span>
                       </p>
                       <p className="text-xs text-muted-foreground">by {statusUpdate.updatedBy}</p>
-                      {statusUpdate.details && <p className="text-sm mt-1 bg-background p-2 rounded-md">{statusUpdate.details}</p>}
                     </div>
                   </div>
                 ))}
