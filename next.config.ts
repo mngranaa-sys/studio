@@ -1,6 +1,13 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '2mb',
+      // Extend the timeout for server actions
+      executionTimeout: 60, // 60 seconds
+    },
+  },
   /* config options here */
   typescript: {
     ignoreBuildErrors: true,
