@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react";
@@ -29,14 +30,12 @@ export default function ReportBreakdownPage() {
   const [bdTypeId, setBdTypeId] = useState("");
   
   const [bdTypePopoverOpen, setBdTypePopoverOpen] = useState(false);
-  const [bdTypeValue, setBdTypeValue] = useState("");
 
   const resetForm = () => {
     setEquipmentId('');
     setDetails('');
     setStatus('Not started yet');
     setBdTypeId('');
-    setBdTypeValue('');
   }
 
   const handleSubmit = () => {
@@ -105,7 +104,7 @@ export default function ReportBreakdownPage() {
                             aria-expanded={bdTypePopoverOpen}
                             className="col-span-3 justify-between"
                             >
-                            {bdTypeValue
+                            {bdTypeId
                                 ? breakdownTypes.find((bt) => bt.id === bdTypeId)?.name
                                 : "Select breakdown type..."}
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -120,7 +119,6 @@ export default function ReportBreakdownPage() {
                                             const newTypeName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
                                             const newType = addBreakdownType({ name: newTypeName });
                                             setBdTypeId(newType.id);
-                                            setBdTypeValue(newType.id);
                                             setBdTypePopoverOpen(false);
                                         }}>
                                             Create and select "{ (document.querySelector(`[cmdk-input]`) as HTMLInputElement)?.value }"
@@ -130,11 +128,9 @@ export default function ReportBreakdownPage() {
                                     {breakdownTypes.map((bt) => (
                                         <CommandItem
                                         key={bt.id}
-                                        value={bt.name}
+                                        value={bt.id}
                                         onSelect={(currentValue) => {
-                                            const selectedBt = breakdownTypes.find(b => b.name.toLowerCase() === currentValue);
-                                            setBdTypeId(selectedBt ? selectedBt.id : "");
-                                            setBdTypeValue(selectedBt ? selectedBt.id : "");
+                                            setBdTypeId(currentValue === bdTypeId ? "" : currentValue);
                                             setBdTypePopoverOpen(false);
                                         }}
                                         >
