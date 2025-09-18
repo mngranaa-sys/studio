@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { CoalIndiaLogo } from '@/components/coal-india-logo';
-import { useAuth } from '@/components-auth-provider';
+import { useAuth } from '@/components/auth-provider';
 
 
 export default function LoginPage() {
