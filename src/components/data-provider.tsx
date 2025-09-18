@@ -33,7 +33,7 @@ interface DataContextType {
     addEquipment: (equipment: Omit<Equipment, 'id'>) => Promise<void>;
     updateEquipment: (equipment: Equipment) => Promise<void>;
     addEquipmentType: (equipmentType: Omit<EquipmentType, 'id'>) => Promise<EquipmentType>;
-    addBreakdown: (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string }) => Promise<void>;
+    addBreakdown: (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string, teamId?: string }) => Promise<void>;
     addBreakdownType: (breakdownType: Omit<BreakdownType, 'id'>) => Promise<BreakdownType>;
     addTeam: (team: Omit<Team, 'id'>) => Promise<Team>;
     updateBreakdown: (breakdown: Breakdown, newStatus: BreakdownStatus, updateDetails: string, teamId: string, newLogText: string, updatedBy: string) => Promise<void>;
@@ -97,7 +97,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return await addEquipmentTypeAction(equipmentType);
     };
     
-    const addBreakdown = async (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string }) => {
+    const addBreakdown = async (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string, teamId?: string }) => {
        await addBreakdownAction(breakdown);
     }
     
@@ -132,3 +132,5 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
+
+    

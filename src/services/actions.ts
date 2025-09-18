@@ -59,7 +59,7 @@ export const addBreakdownType = async (bt: Omit<BreakdownType, 'id'>): Promise<B
     return { id: docRef.id, ...bt };
 };
 
-export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string }) => {
+export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, reason?: string, initialLog?: string, teamId?: string }) => {
     const { status, reason, initialLog, ...rest } = bd;
     
     return await runTransaction(db, async (transaction) => {
@@ -200,3 +200,5 @@ export const findUserById = async (userId: string): Promise<User | null> => {
     }
     return null;
 }
+
+    
