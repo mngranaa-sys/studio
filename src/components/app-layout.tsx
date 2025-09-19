@@ -99,9 +99,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     <UserNav />
                 </div>
             </header>
-            <div className="flex-1 overflow-y-auto p-6">
+            <div className="flex-1 overflow-y-auto p-6 relative">
               {children}
             </div>
+            <footer className="shrink-0 px-6 py-2 text-center text-xs text-muted-foreground border-t">
+                Created by: M N G RANA, Manager(CP)
+            </footer>
           </main>
         </div>
       </SidebarProvider>
