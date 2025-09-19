@@ -27,7 +27,9 @@ import {
     query,
     where,
     getDocs,
-    getDoc
+    getDoc,
+    deleteDoc,
+    writeBatch
 } from 'firebase/firestore';
 
 const isTimestamp = (value: any): value is Timestamp => {
@@ -50,10 +52,28 @@ export const addSection = async (section: Omit<Section, 'id'>): Promise<Section>
     return { id: docRef.id, ...section };
 }
 
+export const deleteSection = async (id: string): Promise<void> => {
+    const q = query(collection(db, 'equipments'), where('sectionId', '==', id));
+    const querySnapshot = await getDocs(q);
+    if (!querySnapshot.empty) {
+        throw new Error("Cannot delete section. It is currently assigned to one or more equipments.");
+    }
+    await deleteDoc(doc(db, "sections", id));
+}
+
 export const addEquipmentType = async (et: Omit<EquipmentType, 'id'>): Promise<EquipmentType> => {
     const docRef = await addDoc(collection(db, "equipmentTypes"), et);
     return { id: docRef.id, ...et };
 };
+
+export const deleteEquipmentType = async (id: string): Promise<void> => {
+    const q = query(collection(db, 'equipments'), where('typeId', '==', id));
+    const querySnapshot = await getDocs(q);
+    if (!querySnapshot.empty) {
+        throw new Error("Cannot delete equipment type. It is currently assigned to one or more equipments.");
+    }
+    await deleteDoc(doc(db, "equipmentTypes", id));
+}
 
 export const addEquipment = async (eq: Omit<Equipment, 'id'>): Promise<Equipment> => {
     const docRef = await addDoc(collection(db, "equipments"), eq);
@@ -65,10 +85,37 @@ export const updateEquipment = async (eq: Equipment): Promise<void> => {
     await updateDoc(doc(db, "equipments", id), data);
 };
 
+export const deleteEquipment = async (equipmentId: string): Promise<void> => {
+    const batch = writeBatch(db);
+
+    // Find and delete all breakdowns associated with the equipment
+    const breakdownsQuery = query(collection(db, 'breakdowns'), where('equipmentId', '==', equipmentId));
+    const breakdownsSnapshot = await getDocs(breakdownsQuery);
+    breakdownsSnapshot.forEach(doc => {
+        batch.delete(doc.ref);
+    });
+
+    // Delete the equipment itself
+    const equipmentRef = doc(db, 'equipments', equipmentId);
+    batch.delete(equipmentRef);
+
+    await batch.commit();
+};
+
 export const addBreakdownType = async (bt: Omit<BreakdownType, 'id'>): Promise<BreakdownType> => {
     const docRef = await addDoc(collection(db, "breakdownTypes"), bt);
     return { id: docRef.id, ...bt };
 };
+
+export const deleteBreakdownType = async (id: string): Promise<void> => {
+    const q = query(collection(db, 'breakdowns'), where('breakdownTypeId', '==', id));
+    const querySnapshot = await getDocs(q);
+    if (!querySnapshot.empty) {
+        throw new Error("Cannot delete breakdown type. It is currently being used in breakdown reports.");
+    }
+    await deleteDoc(doc(db, "breakdownTypes", id));
+}
+
 
 export const addBreakdown = async (bd: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, initialLog?: string, teamId?: string }) => {
     const { status, initialLog, ...rest } = bd;
@@ -153,6 +200,11 @@ export const updateBreakdown = async (breakdownId: string, newStatus: BreakdownS
         }
     });
 };
+
+export const deleteBreakdown = async (breakdownId: string): Promise<void> => {
+    await deleteDoc(doc(db, "breakdowns", breakdownId));
+};
+
 
 export const registerUser = async (name: string, email: string, role: UserRole = 'User'): Promise<{ success: boolean; user: User | null; error?: string }> => {
     try {

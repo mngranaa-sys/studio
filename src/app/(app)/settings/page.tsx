@@ -1,8 +1,7 @@
 
 'use client';
 
-import { User, UserRole } from '@/lib/types';
-import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import {
   Table,
   TableBody,
@@ -12,13 +11,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-} from '@/components/ui/dropdown-menu';
-import {
     AlertDialog,
     AlertDialogAction,
     AlertDialogCancel,
@@ -27,21 +19,57 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Trash2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+} from "@/components/ui/alert-dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Trash2 } from 'lucide-react';
 import { useAuth } from '@/components/auth-provider';
+import { useData } from '@/components/data-provider';
 import { useToast } from '@/hooks/use-toast';
-import { updateUserRole } from '@/services/actions';
+import { UserManagement } from '@/components/settings/user-management';
+import { useState } from 'react';
+import { Section, EquipmentType, BreakdownType } from '@/lib/types';
+
 
 export default function SettingsPage() {
-  const { user: currentUser, users, deleteUser } = useAuth();
+  const { user } = useAuth();
+  const { sections, equipmentTypes, breakdownTypes, deleteSection, deleteEquipmentType, deleteBreakdownType } = useData();
   const { toast } = useToast();
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [userToDelete, setUserToDelete] = useState<User | null>(null);
 
-  if (currentUser?.role !== 'Admin') {
+  const [dialogState, setDialogState] = useState<{
+    isOpen: boolean;
+    item: any | null;
+    type: 'section' | 'equipmentType' | 'breakdownType' | null;
+  }>({ isOpen: false, item: null, type: null });
+
+  const handleDeleteClick = (item: any, type: 'section' | 'equipmentType' | 'breakdownType') => {
+    setDialogState({ isOpen: true, item, type });
+  };
+
+  const confirmDelete = async () => {
+    const { item, type } = dialogState;
+    if (!item || !type) return;
+
+    try {
+      if (type === 'section') await deleteSection(item.id);
+      if (type === 'equipmentType') await deleteEquipmentType(item.id);
+      if (type === 'breakdownType') await deleteBreakdownType(item.id);
+
+      toast({
+        title: `${type.charAt(0).toUpperCase() + type.slice(1)} Deleted`,
+        description: `"${item.name}" has been removed.`,
+      });
+    } catch (error) {
+       toast({
+        variant: "destructive",
+        title: "Deletion Failed",
+        description: (error as Error).message || "An unexpected error occurred.",
+      });
+    }
+
+    setDialogState({ isOpen: false, item: null, type: null });
+  };
+  
+  if (user?.role !== 'Admin') {
     return (
       <div className="flex items-center justify-center h-full">
         <p className="text-muted-foreground">
@@ -51,98 +79,71 @@ export default function SettingsPage() {
     );
   }
 
-  const handleRoleChange = async (userId: string, newRole: UserRole) => {
-    await updateUserRole(userId, newRole);
-    toast({
-        title: "User Role Updated",
-        description: `Role has been changed to ${newRole}.`,
-    });
-  };
-
-  const handleDeleteClick = (user: User) => {
-    setUserToDelete(user);
-    setIsDeleteDialogOpen(true);
-  };
-
-  const confirmDelete = async () => {
-    if (userToDelete) {
-      await deleteUser(userToDelete.id);
-      toast({
-        title: "User Deleted",
-        description: `User ${userToDelete.name} has been removed.`,
-      });
-    }
-    setIsDeleteDialogOpen(false);
-    setUserToDelete(null);
-  };
+  const renderTable = (title: string, data: any[], type: 'section' | 'equipmentType' | 'breakdownType') => (
+    <>
+      <h2 className="text-xl font-headline font-bold mb-2">{title}</h2>
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.map((item) => (
+              <TableRow key={item.id}>
+                <TableCell>{item.name}</TableCell>
+                <TableCell className="text-right">
+                  <Button variant="ghost" size="icon" onClick={() => handleDeleteClick(item, type)}>
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+             {data.length === 0 && (
+                <TableRow>
+                    <TableCell colSpan={2} className="h-24 text-center">
+                        No {title.toLowerCase()} found.
+                    </TableCell>
+                </TableRow>
+             )}
+          </TableBody>
+        </Table>
+      </div>
+    </>
+  );
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-headline font-bold mb-4">User Management</h1>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-medium">{user.name}</TableCell>
-                  <TableCell>{user.email}</TableCell>
-                  <TableCell>
-                    <Badge variant={user.role === 'Admin' ? 'default' : 'secondary'}>
-                      {user.role}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" disabled={user.id === currentUser.id}>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => handleRoleChange(user.id, 'Admin')}
-                          disabled={user.role === 'Admin'}
-                        >
-                          Make Admin
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleRoleChange(user.id, 'User')}
-                          disabled={user.role === 'User'}
-                        >
-                          Make User
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem 
-                            className="text-destructive focus:text-destructive focus:bg-destructive/10"
-                            onClick={() => handleDeleteClick(user)}
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete User
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <h1 className="text-2xl font-headline font-bold mb-4">Settings</h1>
+        <Tabs defaultValue="users">
+            <TabsList className="mb-4">
+                <TabsTrigger value="users">User Management</TabsTrigger>
+                <TabsTrigger value="sections">Sections</TabsTrigger>
+                <TabsTrigger value="equipmentTypes">Equipment Types</TabsTrigger>
+                <TabsTrigger value="breakdownTypes">Breakdown Types</TabsTrigger>
+            </TabsList>
+            <TabsContent value="users">
+                <UserManagement />
+            </TabsContent>
+            <TabsContent value="sections">
+                {renderTable('Sections', sections, 'section')}
+            </TabsContent>
+            <TabsContent value="equipmentTypes">
+                {renderTable('Equipment Types', equipmentTypes, 'equipmentType')}
+            </TabsContent>
+            <TabsContent value="breakdownTypes">
+                {renderTable('Breakdown Types', breakdownTypes, 'breakdownType')}
+            </TabsContent>
+        </Tabs>
+        <AlertDialog open={dialogState.isOpen} onOpenChange={(isOpen) => setDialogState(prev => ({...prev, isOpen}))}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the user account for <span className="font-bold">{userToDelete?.name}</span>.
+              This action cannot be undone. This will permanently delete the item <span className="font-bold">{dialogState.item?.name}</span>.
+              This may affect existing equipment and breakdown reports.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

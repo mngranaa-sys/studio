@@ -10,7 +10,6 @@ import {
   SheetFooter,
 } from '@/components/ui/sheet';
 import { BreakdownStatus, BreakdownView, Team } from '@/lib/types';
-import { Badge } from './ui/badge';
 import {
   Clock,
   Wrench,
@@ -24,7 +23,7 @@ import {
   ChevronsUpDown,
   Check,
   Users,
-  Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { Separator } from './ui/separator';
@@ -41,8 +40,8 @@ import { useAuth } from './auth-provider';
 import { useData } from './data-provider';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { suggestInformativeStatusUpdate } from '@/ai/flows/suggest-informative-status-update';
 import { updateTeamMembers } from '@/services/actions';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
 
 interface BreakdownDetailsSheetProps {
   breakdownView: BreakdownView | null;
@@ -108,7 +107,7 @@ const CreateTeamForm = ({ onCreate }: { onCreate: (team: Omit<Team, 'id'>) => vo
 
 export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: BreakdownDetailsSheetProps) {
   const { user } = useAuth();
-  const { teams, addTeam, updateBreakdown } = useData();
+  const { teams, addTeam, updateBreakdown, deleteBreakdown } = useData();
   const { toast } = useToast();
   
   const userRole = user?.role;
@@ -117,6 +116,7 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
   const [statusValue, setStatusValue] = useState<BreakdownStatus>('Maintenance not started yet');
   const [newLogText, setNewLogText] = useState('');
   const [teamMembers, setTeamMembers] = useState<number | ''>('');
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   
   useEffect(() => {
     if (breakdownView) {
@@ -171,19 +171,42 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
     });
   };
 
+  const confirmDelete = async () => {
+    if (breakdown) {
+      await deleteBreakdown(breakdown.id);
+      toast({
+        title: "Breakdown Deleted",
+        description: `The breakdown for ${breakdownView.unitNo} has been removed.`,
+      });
+    }
+    setIsDeleteDialogOpen(false);
+    onOpenChange(false);
+  };
+
+
   return (
+    <>
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
       <SheetContent className="sm:max-w-xl w-full flex flex-col">
         <SheetHeader>
-          <SheetTitle className="font-headline text-2xl">{breakdownView.unitNo}</SheetTitle>
-          <SheetDescription className="flex items-center gap-4 text-sm">
-            <span className="flex items-center gap-2">
-              <Wrench className="w-4 h-4" /> {breakdownView.equipmentType}
-            </span>
-            <span className="flex items-center gap-2">
-              <Clock className="w-4 h-4" /> Reported {formatDistanceToNow(new Date(breakdown.reportedAt as any), { addSuffix: true })}
-            </span>
-          </SheetDescription>
+          <div className="flex justify-between items-start">
+            <div>
+              <SheetTitle className="font-headline text-2xl">{breakdownView.unitNo}</SheetTitle>
+              <SheetDescription className="flex items-center gap-4 text-sm mt-1">
+                <span className="flex items-center gap-2">
+                  <Wrench className="w-4 h-4" /> {breakdownView.equipmentType}
+                </span>
+                <span className="flex items-center gap-2">
+                  <Clock className="w-4 h-4" /> Reported {formatDistanceToNow(new Date(breakdown.reportedAt as any), { addSuffix: true })}
+                </span>
+              </SheetDescription>
+            </div>
+            {userRole === 'Admin' && (
+                <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)}>
+                    <Trash2 className="w-4 h-4" />
+                </Button>
+            )}
+          </div>
         </SheetHeader>
         <ScrollArea className="flex-grow pr-6 -mr-6">
           <div className="space-y-6 mt-4">
@@ -341,5 +364,20 @@ export function BreakdownDetailsSheet({ breakdownView, isOpen, onOpenChange }: B
         )}
       </SheetContent>
     </Sheet>
+    <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the breakdown report for <span className="font-bold">{breakdownView?.unitNo}</span>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
