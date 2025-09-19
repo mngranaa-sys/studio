@@ -36,14 +36,11 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
   const [typeId, setTypeId] = useState('');
   const [specifications, setSpecifications] = useState('');
   const [typePopoverOpen, setTypePopoverOpen] = useState(false)
-  const [typeValue, setTypeValue] = useState("")
 
   useEffect(() => {
     if (equipment) {
       setUnitNo(equipment.unitNo);
       setTypeId(equipment.typeId);
-      const typeName = equipmentTypes.find(t => t.id === equipment.typeId)?.name || ""
-      setTypeValue(typeName.toLowerCase())
       setSpecifications(equipment.specifications);
     }
   }, [equipment, equipmentTypes]);
@@ -99,8 +96,8 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
                     aria-expanded={typePopoverOpen}
                     className="col-span-3 justify-between"
                     >
-                    {typeValue
-                        ? equipmentTypes.find((type) => type.name.toLowerCase() === typeValue)?.name
+                    {typeId
+                        ? equipmentTypes.find((type) => type.id === typeId)?.name
                         : "Select equipment type..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
@@ -112,9 +109,9 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
                             <CommandEmpty>
                                 <Button className="w-full" variant="outline" size="sm" onClick={async () => {
                                     const newTypeName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
+                                    if (!newTypeName) return;
                                     const newType = await addEquipmentType({ name: newTypeName });
                                     setTypeId(newType.id);
-                                    setTypeValue(newType.name.toLowerCase());
                                     setTypePopoverOpen(false)
                                 }}>
                                     Create and select "{ (document.querySelector(`[cmdk-input]`) as HTMLInputElement)?.value }"
@@ -124,16 +121,9 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
                             {equipmentTypes.map((type) => (
                                 <CommandItem
                                 key={type.id}
-                                value={type.name.toLowerCase()}
+                                value={type.id}
                                 onSelect={(currentValue) => {
-                                    const selectedType = equipmentTypes.find(t => t.name.toLowerCase() === currentValue);
-                                    if(selectedType) {
-                                      setTypeId(selectedType.id);
-                                      setTypeValue(selectedType.name.toLowerCase());
-                                    } else {
-                                      setTypeId('');
-                                      setTypeValue('');
-                                    }
+                                    setTypeId(currentValue === typeId ? "" : currentValue);
                                     setTypePopoverOpen(false)
                                 }}
                                 >
