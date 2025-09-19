@@ -57,9 +57,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex h-screen items-center justify-center bg-background p-4">
+    <div className="flex h-screen flex-col items-center justify-center bg-background p-4 relative">
       <Card className="w-full max-w-sm">
         <CardHeader className="items-center text-center">
+            <p className="text-sm text-muted-foreground mb-2">Welcome to Moonidih Coal Washery : Maintenance SEC V</p>
             <CoalIndiaLogo className="w-12 h-12 text-primary mb-2" />
             <CardTitle className="text-2xl font-headline">MCWMaintTrack</CardTitle>
             <CardDescription>Enter your password to access the dashboard.</CardDescription>
@@ -102,6 +103,9 @@ export default function LoginPage() {
             </Button>
         </CardFooter>
       </Card>
+      <footer className="absolute bottom-4 text-center text-xs text-muted-foreground">
+        Created by: M N G RANA, Manager(CP)
+      </footer>
     </div>
   );
 }
