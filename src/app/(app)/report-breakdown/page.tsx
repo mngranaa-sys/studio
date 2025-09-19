@@ -57,10 +57,11 @@ const CreateTeamForm = ({ onCreate }: { onCreate: (team: Omit<Team, 'id'>) => vo
 
 export default function ReportBreakdownPage() {
   const router = useRouter();
-  const { equipments, equipmentTypes, breakdownTypes, addBreakdown, addBreakdownType, teams, addTeam } = useData();
+  const { equipments, equipmentTypes, breakdownTypes, addBreakdown, addBreakdownType, teams, addTeam, sections } = useData();
   const { user } = useApp();
   const { toast } = useToast();
 
+  const [sectionId, setSectionId] = useState("");
   const [equipmentId, setEquipmentId] = useState("");
   const [details, setDetails] = useState("");
   const [status, setStatus] = useState<BreakdownStatus>("Maintenance not started yet");
@@ -72,6 +73,8 @@ export default function ReportBreakdownPage() {
   const [bdTypePopoverOpen, setBdTypePopoverOpen] = useState(false);
   const [teamPopoverOpen, setTeamPopoverOpen] = useState(false);
 
+  const filteredEquipments = equipments.filter(eq => eq.sectionId === sectionId);
+
   useEffect(() => {
     if (teamId) {
       const selectedTeam = teams.find(t => t.id === teamId);
@@ -80,8 +83,13 @@ export default function ReportBreakdownPage() {
       setTeamMembers('');
     }
   }, [teamId, teams]);
+  
+  useEffect(() => {
+    setEquipmentId('');
+  }, [sectionId]);
 
   const resetForm = () => {
+    setSectionId('');
     setEquipmentId('');
     setDetails('');
     setStatus('Maintenance not started yet');
@@ -116,7 +124,7 @@ export default function ReportBreakdownPage() {
       breakdownTypeId: bdTypeId,
       reportedBy: user.name,
       status: status,
-      initialLog: status === 'Maintenance started' ? activityLog : undefined,
+      initialLog: status === 'Maintenance not started yet' ? activityLog : undefined,
       teamId: teamId || undefined,
     });
     
@@ -141,15 +149,28 @@ export default function ReportBreakdownPage() {
         <CardContent>
             <div className="grid gap-6">
                 <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="section" className="text-right">
+                    Section
+                    </Label>
+                    <Select value={sectionId} onValueChange={setSectionId}>
+                        <SelectTrigger className="col-span-3">
+                            <SelectValue placeholder="Select section" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {sections.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="equipment" className="text-right">
                     Equipment
                     </Label>
-                    <Select value={equipmentId} onValueChange={setEquipmentId}>
+                    <Select value={equipmentId} onValueChange={setEquipmentId} disabled={!sectionId}>
                         <SelectTrigger className="col-span-3">
                             <SelectValue placeholder="Select equipment" />
                         </SelectTrigger>
                         <SelectContent>
-                            {equipments.map(eq => {
+                            {filteredEquipments.map(eq => {
                                 const type = equipmentTypes.find(t => t.id === eq.typeId);
                                 return <SelectItem key={eq.id} value={eq.id}>{eq.unitNo} ({type?.name})</SelectItem>
                             })}

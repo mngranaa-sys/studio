@@ -29,25 +29,28 @@ interface EditEquipmentDialogProps {
 }
 
 export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEquipmentDialogProps) {
-  const { equipmentTypes, addEquipmentType, updateEquipment } = useData();
+  const { equipmentTypes, sections, addEquipmentType, addSection, updateEquipment } = useData();
   const { toast } = useToast();
 
   const [unitNo, setUnitNo] = useState('');
   const [typeId, setTypeId] = useState('');
+  const [sectionId, setSectionId] = useState('');
   const [specifications, setSpecifications] = useState('');
-  const [typePopoverOpen, setTypePopoverOpen] = useState(false)
+  const [typePopoverOpen, setTypePopoverOpen] = useState(false);
+  const [sectionPopoverOpen, setSectionPopoverOpen] = useState(false);
 
   useEffect(() => {
     if (equipment) {
       setUnitNo(equipment.unitNo);
       setTypeId(equipment.typeId);
+      setSectionId(equipment.sectionId);
       setSpecifications(equipment.specifications);
     }
-  }, [equipment, equipmentTypes]);
+  }, [equipment]);
 
   const handleSubmit = () => {
     if (!equipment) return;
-    if (!unitNo || !typeId || !specifications) {
+    if (!unitNo || !typeId || !specifications || !sectionId) {
        toast({
         variant: "destructive",
         title: "Validation Error",
@@ -56,7 +59,7 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
       return;
     }
 
-    updateEquipment({ id: equipment.id, unitNo, typeId, specifications });
+    updateEquipment({ id: equipment.id, unitNo, typeId, sectionId, specifications });
     
     toast({
       title: "Success",
@@ -83,6 +86,64 @@ export function EditEquipmentDialog({ isOpen, onOpenChange, equipment }: EditEqu
               Unit No.
             </Label>
             <Input id="unitNo" value={unitNo} onChange={(e) => setUnitNo(e.target.value)} className="col-span-3" />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="section" className="text-right">
+              Section
+            </Label>
+            <Popover open={sectionPopoverOpen} onOpenChange={setSectionPopoverOpen}>
+                <PopoverTrigger asChild>
+                    <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={sectionPopoverOpen}
+                    className="col-span-3 justify-between"
+                    >
+                    {sectionId
+                        ? sections.find((s) => s.id === sectionId)?.name
+                        : "Select section..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                    <Command>
+                        <CommandInput placeholder="Search section or create new..." />
+                        <CommandList>
+                            <CommandEmpty>
+                                <Button className="w-full" variant="outline" size="sm" onClick={async () => {
+                                    const newName = (document.querySelector(`[cmdk-input]`) as HTMLInputElement).value;
+                                    if (!newName) return;
+                                    const newSection = await addSection({ name: newName });
+                                    setSectionId(newSection.id);
+                                    setSectionPopoverOpen(false)
+                                }}>
+                                    Create and select "{ (document.querySelector(`[cmdk-input]`) as HTMLInputElement)?.value }"
+                                </Button>
+                            </CommandEmpty>
+                            <CommandGroup>
+                            {sections.map((s) => (
+                                <CommandItem
+                                key={s.id}
+                                value={s.id}
+                                onSelect={(currentValue) => {
+                                    setSectionId(currentValue === sectionId ? "" : currentValue);
+                                    setSectionPopoverOpen(false)
+                                }}
+                                >
+                                <Check
+                                    className={cn(
+                                    "mr-2 h-4 w-4",
+                                    sectionId === s.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                />
+                                {s.name}
+                                </CommandItem>
+                            ))}
+                            </CommandGroup>
+                        </CommandList>
+                    </Command>
+                </PopoverContent>
+            </Popover>
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="type" className="text-right">

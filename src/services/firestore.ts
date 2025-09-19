@@ -7,6 +7,7 @@ import {
     BreakdownType, 
     Breakdown, 
     Timestamp,
+    Section,
 } from '@/lib/types';
 import { 
     collection, 
@@ -56,6 +57,7 @@ const getCollection = async <T>(collectionName: string): Promise<T[]> => {
 
 // --- Read Operations ---
 export const getTeams = () => getCollection<Team>('teams');
+export const getSections = () => getCollection<Section>('sections');
 export const getEquipmentTypes = () => getCollection<EquipmentType>('equipmentTypes');
 export const getEquipments = () => getCollection<Equipment>('equipments');
 export const getBreakdownTypes = () => getCollection<BreakdownType>('breakdownTypes');
@@ -65,6 +67,7 @@ export const getBreakdowns = () => getCollection<Breakdown>('breakdowns');
 // --- Real-time listener ---
 type AllData = {
     teams: Team[];
+    sections: Section[];
     equipmentTypes: EquipmentType[];
     equipments: Equipment[];
     breakdownTypes: BreakdownType[];
@@ -74,19 +77,20 @@ type SnapshotCallback = (data: AllData) => void;
 type ErrorCallback = (error: Error) => void;
 
 export const onDataSnapshot = (onData: SnapshotCallback, onError: ErrorCallback): (() => void) => {
-    const collectionsToWatch = ['teams', 'equipmentTypes', 'equipments', 'breakdownTypes', 'breakdowns'];
+    const collectionsToWatch = ['teams', 'sections', 'equipmentTypes', 'equipments', 'breakdownTypes', 'breakdowns'];
     const unsubscribes = collectionsToWatch.map(collectionName => {
         const q = query(collection(db, collectionName));
         return onSnapshot(q, async () => {
             try {
-                const [teams, equipmentTypes, equipments, breakdownTypes, breakdowns] = await Promise.all([
+                const [teams, sections, equipmentTypes, equipments, breakdownTypes, breakdowns] = await Promise.all([
                     getTeams(),
+                    getSections(),
                     getEquipmentTypes(),
                     getEquipments(),
                     getBreakdownTypes(),
                     getBreakdowns(),
                 ]);
-                onData({ teams, equipmentTypes, equipments, breakdownTypes, breakdowns });
+                onData({ teams, sections, equipmentTypes, equipments, breakdownTypes, breakdowns });
             } catch (error) {
                 onError(error as Error);
             }

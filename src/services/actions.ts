@@ -12,7 +12,8 @@ import {
     StatusUpdate,
     ActivityLog,
     User,
-    UserRole
+    UserRole,
+    Section,
 } from '@/lib/types';
 import { 
     collection, 
@@ -43,6 +44,11 @@ export const updateTeamMembers = async (teamId: string, members: number): Promis
     const teamRef = doc(db, 'teams', teamId);
     await updateDoc(teamRef, { members });
 };
+
+export const addSection = async (section: Omit<Section, 'id'>): Promise<Section> => {
+    const docRef = await addDoc(collection(db, "sections"), section);
+    return { id: docRef.id, ...section };
+}
 
 export const addEquipmentType = async (et: Omit<EquipmentType, 'id'>): Promise<EquipmentType> => {
     const docRef = await addDoc(collection(db, "equipmentTypes"), et);

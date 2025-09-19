@@ -13,7 +13,7 @@ import { useData } from '@/components/data-provider';
 
 export default function EquipmentPage() {
   const { user } = useApp();
-  const { equipments, equipmentTypes } = useData();
+  const { equipments, equipmentTypes, sections } = useData();
   const userRole = user?.role;
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -41,12 +41,14 @@ export default function EquipmentPage() {
           const equipmentType = equipmentTypes.find(
             (type) => type.id === equipment.typeId
           );
+          const section = sections.find(s => s.id === equipment.sectionId);
           return (
             <Card key={equipment.id} className="flex flex-col">
               <CardHeader>
                 <CardTitle>{equipment.unitNo}</CardTitle>
               </CardHeader>
               <CardContent className="flex-grow">
+                <p>Section: {section?.name}</p>
                 <p>Type: {equipmentType?.name}</p>
                 <p>Specifications: {equipment.specifications}</p>
               </CardContent>

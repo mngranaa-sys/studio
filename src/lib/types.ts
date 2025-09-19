@@ -10,10 +10,16 @@ export type User = {
   role: UserRole;
 };
 
+export type Section = {
+  id: string;
+  name: string;
+};
+
 export type Equipment = {
   id: string;
   unitNo: string;
   typeId: string;
+  sectionId: string;
   specifications: string;
 };
 

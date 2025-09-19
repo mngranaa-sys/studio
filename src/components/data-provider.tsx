@@ -9,6 +9,7 @@ import {
     BreakdownType, 
     Breakdown,
     BreakdownStatus,
+    Section,
 } from '@/lib/types';
 import { 
     onDataSnapshot
@@ -20,12 +21,14 @@ import {
     addBreakdown as addBreakdownAction, 
     addBreakdownType as addBreakdownTypeAction, 
     updateBreakdown as updateBreakdownAction, 
-    updateEquipment as updateEquipmentAction, 
+    updateEquipment as updateEquipmentAction,
+    addSection as addSectionAction,
 } from '@/services/actions';
 import { useToast } from '@/hooks/use-toast';
 
 interface DataContextType {
     teams: Team[];
+    sections: Section[];
     equipmentTypes: EquipmentType[];
     equipments: Equipment[];
     breakdownTypes: BreakdownType[];
@@ -33,6 +36,7 @@ interface DataContextType {
     addEquipment: (equipment: Omit<Equipment, 'id'>) => Promise<void>;
     updateEquipment: (equipment: Equipment) => Promise<void>;
     addEquipmentType: (equipmentType: Omit<EquipmentType, 'id'>) => Promise<EquipmentType>;
+    addSection: (section: Omit<Section, 'id'>) => Promise<Section>;
     addBreakdown: (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, initialLog?: string, teamId?: string }) => Promise<void>;
     addBreakdownType: (breakdownType: Omit<BreakdownType, 'id'>) => Promise<BreakdownType>;
     addTeam: (team: Omit<Team, 'id'>) => Promise<Team>;
@@ -52,6 +56,7 @@ export const useData = () => {
 
 export function DataProvider({ children }: { children: ReactNode }) {
     const [teams, setTeams] = useState<Team[]>([]);
+    const [sections, setSections] = useState<Section[]>([]);
     const [equipmentTypes, setEquipmentTypes] = useState<EquipmentType[]>([]);
     const [equipments, setEquipments] = useState<Equipment[]>([]);
     const [breakdownTypes, setBreakdownTypes] = useState<BreakdownType[]>([]);
@@ -64,6 +69,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const unsubscribe = onDataSnapshot(
             (data) => {
                 setTeams(data.teams);
+                setSections(data.sections);
                 setEquipmentTypes(data.equipmentTypes);
                 setEquipments(data.equipments);
                 setBreakdownTypes(data.breakdownTypes);
@@ -96,6 +102,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const addEquipmentType = async (equipmentType: Omit<EquipmentType, 'id'>): Promise<EquipmentType> => {
         return await addEquipmentTypeAction(equipmentType);
     };
+
+    const addSection = async (section: Omit<Section, 'id'>): Promise<Section> => {
+        return await addSectionAction(section);
+    };
     
     const addBreakdown = async (breakdown: Omit<Breakdown, 'id' | 'reportedAt' | 'statusHistory' | 'activityLogs'> & { status: BreakdownStatus, initialLog?: string, teamId?: string }) => {
        await addBreakdownAction(breakdown);
@@ -116,6 +126,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     const value = {
         teams,
+        sections,
         equipmentTypes,
         equipments,
         breakdownTypes,
@@ -123,6 +134,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         addEquipment,
         updateEquipment,
         addEquipmentType,
+        addSection,
         addBreakdown,
         addBreakdownType,
         addTeam,
@@ -132,5 +144,3 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
-
-    
